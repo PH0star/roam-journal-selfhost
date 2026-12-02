@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
-import { link, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { link, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -142,6 +142,12 @@ async function loadData(db, path) {
   }
 }
 async function backup(api, path) {
+  try {
+    await lstat(path);
+    throw Error("這個備份檔名已存在，請使用新檔名。");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   const temp = await mkdtemp(join(dirname(path), ".roam-export-"));
   let db;
   try {
@@ -256,7 +262,14 @@ async function restore(api, path) {
     const root = join(temp, "site");
     await mkdir(root);
     // Verify the portable archive and all its voice checksums before touching the target.
-    await importBackup(root, createReadStream(path));
+    const hash = createHash("sha256");
+    async function* archiveBytes() {
+      for await (const chunk of createReadStream(path)) {
+        hash.update(chunk);
+        yield chunk;
+      }
+    }
+    await importBackup(root, Readable.from(archiveBytes()));
     db = openDatabase(root);
     const names = tables(db),
       guard = emptyGuard(names);
@@ -266,8 +279,6 @@ async function restore(api, path) {
     );
     if (!api.query("SELECT (" + guard + ") AS empty")[0]?.empty)
       throw Error("目標站已使用。請還原至已完成遷移、尚未設定站主的全新站台。");
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(path)) hash.update(chunk);
     const prefix = "restored/" + hash.digest("hex") + "/";
     for (const key of audioKeys(db)) {
       const file = join(root, "journal", "media", digest(key));

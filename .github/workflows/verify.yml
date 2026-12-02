@@ -41,5 +41,14 @@ jobs:
       - run: npm ci
       - name: Validate Worker bundle and bindings
         run: npx --no-install wrangler deploy --dry-run
+      - name: Open the Cloudflare first-run form in Chrome
+        run: |
+          npx --no-install wrangler d1 migrations apply DB --local
+          node node_modules/wrangler/bin/wrangler.js dev --local --ip 127.0.0.1 --port 8787 --inspector-port 0 > "$RUNNER_TEMP/roam-worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 25 --retry-all-errors --retry-delay 1 http://127.0.0.1:8787/health
+          google-chrome --headless --disable-gpu --disable-dev-shm-usage --user-data-dir="$RUNNER_TEMP/roam-worker-chrome" --virtual-time-budget=6000 --dump-dom http://127.0.0.1:8787/account > "$RUNNER_TEMP/roam-worker-page.html"
+          grep -Fq '進入 Console 執行下方授權指令' "$RUNNER_TEMP/roam-worker-page.html"
       - name: Test independent sites, first-owner claim and full restore
         run: npm run test:cloudflare
