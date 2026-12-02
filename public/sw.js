@@ -1,5 +1,5 @@
 const cachePrefix = "roam-selfhost-shell-";
-const cacheName = cachePrefix + "1.0.0";
+const cacheName = cachePrefix + "1.1.0";
 const shell = [
   "/offline.html", "/journal.css", "/favicon.svg", "/icons.svg", "/manifest.webmanifest",
   ...[

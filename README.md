@@ -1,8 +1,59 @@
 # 旅途手帳 ROAM JOURNAL · 自架版
 
-把旅途手帳安裝在自己的伺服器，再把旅程邀請連結交給旅伴。每一站擁有自己的 HTTPS 網址、站主、SQLite 資料庫與私有語音目錄。手機可安裝成 PWA。
+把旅途手帳安裝在自己的伺服器，再把旅程邀請連結交給旅伴。每一站擁有自己的 HTTPS 網址、站主、旅程資料庫與私有語音空間。手機可安裝成 PWA。
 
 可以規劃每日行程、拖曳景點並重算交通時間，記錄預算、墊款與分帳，也能和旅伴留言、錄音、約定會合及分享位置。新安裝的旅程清單是空的，探索頁的內建景點可用來規劃第一趟旅程。
+
+## 部署到自己的 Cloudflare 帳號
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PH0star/roam-journal-selfhost)
+
+1. 登入自己的 Cloudflare 帳號，在 **R2 Object Storage** 完成啟用。首次啟用可能需要提供付款方式，請先確認帳號的方案與用量。[R2 啟用說明](https://developers.cloudflare.com/r2/get-started/) · [Workers 方案限制](https://developers.cloudflare.com/workers/platform/limits/)
+2. 按上方 **Deploy to Cloudflare**，連接自己的 GitHub 帳號。在部署畫面為這一站選擇全新的 Worker、D1 資料庫與 R2 儲存桶名稱。保留部署指令 `npm run deploy`，它會先建立空資料表，再發布網站。R2 維持私有，語音由網站依旅程權限提供。[部署按鈕說明](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+3. 開啟部署結果中的 **`https://…workers.dev`** 網址，選 **設定本站**。複製畫面上的 D1 授權指令，在自己 Cloudflare 帳號的 **D1 → 本站資料庫 → Console** 執行。回到剛才的分頁，輸入自訂帳號與至少 12 字元的密碼，按 **完成設定**。這份授權限用一次，執行後 15 分鐘內有效。
+4. 建立第一趟旅程，從 **分享旅程** 選擇旅伴角色並傳送邀請連結。只有站主需要雲端帳號，旅伴從該站網址加入。要使用自訂網域，可在 Worker 的 **Settings → Domains & Routes** 設定，再從新網址分享。
+
+| 安裝方式 | 網站與 API | 旅程與帳號 | 私有語音 |
+|---|---|---|---|
+| Cloudflare | Workers 與靜態網站資產 | 該站的 D1 資料庫，綁定名稱 `DB` | 該站的 R2 儲存桶，綁定名稱 `VOICE` |
+| Docker／VPS／NAS | Node.js，可搭配 Caddy 提供 HTTPS | 主機持久卷宗的 SQLite | 同一卷宗的 `journal/media/` |
+
+兩種安裝均支援同一套 PWA、旅程邀請與角色權限。新站預設只有內建景點素材。旅程、帳號、錄音與備份由各站主自行保存。
+
+站主設定與登入使用和 Docker 相同的 scrypt 密碼雜湊。Workers Free 有每次請求的 CPU 時間限制。若收到 Cloudflare 1102，可在 Workers Metrics 查看 CPU 用量並確認本站的方案額度。[Workers 執行限制](https://developers.cloudflare.com/workers/platform/limits/)
+
+### Cloudflare 資料管理、備份與更新
+
+在 Cloudflare 控制台開啟本站 **D1** 可查閱資料表，開啟本站 **R2** 可管理錄音。忘記站主密碼時，在該站的帳號頁選 **站主重設密碼**，使用同一個 D1 Console 授權流程。重設後原站主的舊登入狀態會失效。
+
+整站備份使用 Node.js 24.14 以上版本。在個人電腦下載**部署按鈕建立在你名下的儲存庫**並進入目錄，其中的 `wrangler.json` 應列出本站實際的 D1 ID 與 R2 名稱。先安裝工具並授權自己的 Cloudflare 帳號，再執行備份。
+
+```sh
+npm ci
+npx wrangler login
+npm run cf:backup -- first-trip.roam.gz --remote
+```
+
+備份檔可在 Docker 與 Cloudflare 之間還原，包含旅程、旅費、成員、帳號密碼雜湊、邀請、互動及已送出的語音。登入憑證與一次性設定碼在還原後失效。請將備份存放在站主的私人空間。D1 建立快照時會短暫暫停查詢，若期間有人移除備份需要的語音，指令會回報失敗，可重跑備份。[D1 匯出說明](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
+
+要還原到 Cloudflare，先用部署按鈕建立**另一個全新站台**，停在首次設定站主的畫面。在新站的個人儲存庫目錄執行下列指令，將路徑換成私存的備份檔。工具會逐一回讀並校驗 R2 語音，最後才將整批資料匯入 D1。完成後直接以備份裡的原站主帳密登入。
+
+```sh
+npm ci
+npm run cf:restore -- /path/to/first-trip.roam.gz --remote
+```
+
+工具會拒絕覆蓋已有站主或旅程的站台。還原中斷時，可用同一個檔案重試。已上傳的語音位於該備份專屬的 R2 目錄，成功匯入前不會提供給旅伴。換網址後請從新站重新分享邀請。更新程式時，將新版變更合併到站主自己的儲存庫，保留該站的資源名稱與 ID，再執行 `npm run deploy` 或透過該站的 Workers Builds 發布。
+
+### 在本機驗證 Cloudflare 範本
+
+```sh
+npm ci
+npm run cf:dev
+npm run test:cloudflare
+```
+
+`cf:dev` 使用本機的 D1 與 R2 模擬資源。測試會另建隔離資料區，依序驗證空庫、首次站主設定、站際隔離、邀請權限、語音與大旅程備份還原。使用指令測試整站備份時，以 `--local` 選擇本機資料。
 
 ## 在電腦上試用
 

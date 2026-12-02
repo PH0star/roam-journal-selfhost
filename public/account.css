@@ -11,3 +11,4 @@
 .account-page [hidden] { display: none !important; }
 .account-page .lobby-body p { overflow-wrap: anywhere; }
 @media(max-width: 600px) { .account-page .lobby-photo { min-height: 7rem; max-height: 13rem; } }
+.account-page #approval-sql { width: 100%; margin-block: .35rem; padding: .6rem; font-family: monospace; resize: vertical; }

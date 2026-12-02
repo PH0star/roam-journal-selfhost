@@ -9,3 +9,9 @@
 *.gz
 node_modules/
 .DS_Store
+.wrangler/
+.dev.vars*
+.roam-export-*/
+*.roam
+*.roam.gz
+*.sql.dump

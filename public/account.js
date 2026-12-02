@@ -1,3 +1,4 @@
+import { ownerApproval } from "./owner-approval.js";
 const byId = id => document.getElementById(id);
 const form = byId("account-form");
 const token = new URLSearchParams(location.hash.slice(1)).get("invite");
@@ -12,6 +13,33 @@ const copy = {
   logout: ["本站帳號", "", "登出"]
 };
 let state, mode;
+let approvalRequest = 0;
+function showApproval(next) {
+  const request = ++approvalRequest;
+  const active = state.setupProvider === "cloudflare" && ["setup","recover"].includes(next);
+  byId("cloud-approval").hidden = !active;
+  form.elements.code.readOnly = active;
+  form.elements.code.value = "";
+  byId("approval-sql").value = "";
+  if (!active) return;
+  byId("hint").textContent = "在 Cloudflare 開啟本站的 D1 資料庫，進入 Console 執行下方授權指令，再回到此頁送出。授權有效 15 分鐘。";
+  ownerApproval(next).then(({code, sql}) => {
+    if (approvalRequest !== request) return;
+    form.elements.code.value = code;
+    byId("approval-sql").value = sql;
+  }).catch(() => { byId("error").textContent = "請使用本站的 HTTPS 網址重新開啟。"; });
+}
+byId("copy-approval").onclick = async () => {
+  const field = byId("approval-sql");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    byId("copy-status").textContent = "已複製授權指令。";
+  } catch {
+    field.focus();
+    field.select();
+    byId("copy-status").textContent = "已選取指令，請使用系統複製功能。";
+  }
+};
 async function api(action, data = {}) {
   const response = await fetch("/api/auth/" + action, {method: "POST", credentials: "same-origin",
     headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
@@ -33,6 +61,8 @@ function show(next) {
     input.disabled = !visible;
     input.required = visible;
   }
+  byId("copy-status").textContent = "";
+  showApproval(mode);
   form.elements.password.value = "";
   form.elements.password.autocomplete = mode === "login" ? "current-password" : "new-password";
   byId("submit").textContent = button;

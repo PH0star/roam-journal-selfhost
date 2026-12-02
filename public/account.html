@@ -19,6 +19,12 @@
       <div class="lobby-body">
         <h1 id="title">本站帳號</h1>
         <p id="hint" role="status">正在確認本站狀態…</p>
+        <div id="cloud-approval" hidden>
+          <label for="approval-sql">本站 D1 授權指令</label>
+          <textarea id="approval-sql" rows="3" readonly spellcheck="false"></textarea>
+          <button type="button" class="textbtn" id="copy-approval">複製授權指令</button>
+          <span role="status" id="copy-status"></span>
+        </div>
         <form id="account-form" hidden>
           <label id="user-field">帳號<input name="username" autocomplete="username" maxlength="40" required></label>
           <label id="code-field" hidden>一次性設定碼<input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label>

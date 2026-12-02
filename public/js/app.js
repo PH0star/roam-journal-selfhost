@@ -127,7 +127,7 @@ function saved(){
 }
 function lobby(){
  if(!initializing && S.session?.needsSetup && S.sync!=="離線"){
-   return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body"><h1>建立本站站主</h1><p>從伺服器取得一次性設定碼，完成設定後就能建立第一趟旅程。</p><div class="lobby-actions"><a class="btn primary" href="/account">設定本站</a></div></div></section></main>';
+   return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body"><h1>建立本站站主</h1><p>依本站帳號頁面的指引完成站主授權，就能建立第一趟旅程。</p><div class="lobby-actions"><a class="btn primary" href="/account">設定本站</a></div></div></section></main>';
  }
  const admin=S.session?.isAdmin,canCreate=S.session?.canCreate;
  const offline=S.sync==="離線";

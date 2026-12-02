@@ -19,6 +19,7 @@ async function verifyVoices(sql, folder) {
 }
 function forgetSessions(sql) {
   sql.exec("DELETE FROM local_sessions; DELETE FROM owner_setup");
+  if (sql.prepare("SELECT 1 FROM sqlite_schema WHERE name='auth_attempts'").get()) sql.exec("DELETE FROM auth_attempts");
 }
 
 export async function exportBackup(root, output) {

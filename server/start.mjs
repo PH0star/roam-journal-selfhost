@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleJournal } from "../lib/journal-api.js";
-import { accountFor, authAction } from "./auth.mjs";
+import { accountFor, authAction } from "../lib/accounts.js";
 import { dataRoot, journalDatabase, lockInstance, openDatabase, voiceStore } from "./storage.mjs";
 
 process.umask(0o077);
@@ -78,13 +78,13 @@ const server = http.createServer(async (req, res) => {
       let body;
       try { body = JSON.parse(buffer.toString() || "{}"); } catch { fail(400, "資料格式錯誤。"); }
       if (!body || typeof body !== "object" || Array.isArray(body)) fail(400, "資料格式錯誤。");
-      const result = await authAction(sql, url.pathname.slice("/api/auth/".length), body,
+      const result = await authAction(db, url.pathname.slice("/api/auth/".length), body,
         {cookie: req.headers.cookie, secure, peer: req.socket.remoteAddress || "local"});
       if (result.cookie) res.setHeader("Set-Cookie", result.cookie);
       return sendJson(res, 200, result.data);
     }
     const headers = new Headers({"Content-Type": "application/json", "X-Journal-Device": req.headers["x-journal-device"] || ""});
-    const actor = accountFor(sql, req.headers.cookie, secure)?.actor || null;
+    const actor = (await accountFor(db, req.headers.cookie, secure))?.actor || null;
     const response = await handleJournal(new Request(url, {method: "POST", headers, body: buffer}), db, voices, actor);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));

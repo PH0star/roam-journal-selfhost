@@ -24,3 +24,22 @@ jobs:
         run: docker compose run --rm --no-deps -T -v "$PWD/tests:/app/tests:ro" app node --test tests/pwa.test.mjs tests/selfhost.test.mjs
       - name: Verify persistence, backup and restore with Compose
         run: node tests/compose-smoke.mjs
+  cloudflare:
+    name: Verify Workers, D1 and R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Validate Worker bundle and bindings
+        run: npx --no-install wrangler deploy --dry-run
+      - name: Test independent sites, first-owner claim and full restore
+        run: npm run test:cloudflare
