@@ -1,0 +1,26 @@
+name: Verify self-host installation
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check deployment configurations
+        run: |
+          docker compose config --quiet
+          JOURNAL_DOMAIN=travel.example.test docker compose -f compose.yaml -f compose.https.yaml config --quiet
+      - name: Build and start a fresh installation
+        run: docker compose up --build --wait -d
+      - name: Check first-run page in Chrome
+        run: |
+          google-chrome --headless --disable-gpu --disable-dev-shm-usage --user-data-dir="$RUNNER_TEMP/roam-chrome" --virtual-time-budget=5000 --dump-dom http://localhost:8080/account > "$RUNNER_TEMP/roam-page.html"
+          grep -q '<h1 id="title">建立本站站主</h1>' "$RUNNER_TEMP/roam-page.html"
+      - name: Test the packaged application
+        run: docker compose run --rm --no-deps -T -v "$PWD/tests:/app/tests:ro" app node --test tests/pwa.test.mjs tests/selfhost.test.mjs
+      - name: Verify persistence, backup and restore with Compose
+        run: node tests/compose-smoke.mjs

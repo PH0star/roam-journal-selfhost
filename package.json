@@ -1,0 +1,12 @@
+{
+  "name": "roam-journal-selfhost",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "旅途手帳自架版",
+  "engines": {"node": ">=24.14.0"},
+  "scripts": {
+    "start": "node server/start.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

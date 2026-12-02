@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="referrer" content="no-referrer">
+  <title>本站帳號｜旅途手帳</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/journal.css">
+  <link rel="stylesheet" href="/account.css">
+  <script type="module" src="/account.js"></script>
+</head>
+<body class="account-page">
+  <main class="trip-lobby">
+    <div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div>
+    <section class="lobby-panel">
+      <div class="lobby-photo" aria-hidden="true"></div>
+      <div class="lobby-body">
+        <h1 id="title">本站帳號</h1>
+        <p id="hint" role="status">正在確認本站狀態…</p>
+        <form id="account-form" hidden>
+          <label id="user-field">帳號<input name="username" autocomplete="username" maxlength="40" required></label>
+          <label id="code-field" hidden>一次性設定碼<input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label>
+          <label id="password-field">密碼<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></label>
+          <button class="btn primary" id="submit" type="submit">登入</button>
+        </form>
+        <p id="error" class="account-error" role="alert"></p>
+        <div class="account-links">
+          <button type="button" class="textbtn" id="switch" hidden></button>
+          <button type="button" class="textbtn" id="recovery" hidden>站主重設密碼</button>
+          <a class="textbtn" href="/" id="return">返回旅途手帳</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</body></html>

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+/data/
+/backups/
+*.sqlite*
+*.db
+*.tar*
+*.gz
+node_modules/
+.DS_Store
