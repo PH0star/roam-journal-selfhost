@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { unstable_readConfig } from "wrangler";
 import { importBackup, exportBackup } from "../server/backup.mjs";
+import { backupPassphrase } from "../server/backup-crypto.mjs";
 import { digest, openDatabase } from "../server/storage.mjs";
 
 const bin = join(dirname(fileURLToPath(import.meta.resolve("wrangler/package.json"))), "bin/wrangler.js");
@@ -58,6 +59,9 @@ function cloud(configPath, remote) {
   if (remote && (!database.database_id || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(database.database_id)))
     throw Error("請使用部署後含有本站實際 D1 ID 的設定檔。");
   const target = remote ? "--remote" : "--local";
+  const cliEnv = { ...process.env };
+  delete cliEnv.ROAM_BACKUP_PASSPHRASE;
+  delete cliEnv.ROAM_BACKUP_PASSPHRASE_FILE;
   function run(args, json = false) {
     let stdout;
     try {
@@ -66,7 +70,7 @@ function cloud(configPath, remote) {
         maxBuffer: 4 * 1024 * 1024,
         stdio: ["ignore", json ? "pipe" : "ignore", "pipe"],
         env: {
-          ...process.env,
+          ...cliEnv,
           CI: "true",
           WRANGLER_SEND_METRICS: "false",
           WRANGLER_LOG: json ? "log" : "error",
@@ -142,6 +146,7 @@ async function loadData(db, path) {
   }
 }
 async function backup(api, path) {
+  const passphrase = await backupPassphrase();
   try {
     await lstat(path);
     throw Error("這個備份檔名已存在，請使用新檔名。");
@@ -181,8 +186,8 @@ async function backup(api, path) {
     }
     db.close();
     db = null;
-    const packed = join(temp, "complete.roam.gz");
-    await exportBackup(root, createWriteStream(packed, { flags: "wx", mode: 0o600 }));
+    const packed = join(temp, "complete.roam.enc");
+    await exportBackup(root, createWriteStream(packed, { flags: "wx", mode: 0o600 }), passphrase);
     await link(packed, path); // Publish only the complete file, and never replace another backup.
     console.log("整站備份完成，已包含 " + keys.length + " 個語音檔。");
   } finally {
@@ -269,7 +274,7 @@ async function restore(api, path) {
         yield chunk;
       }
     }
-    await importBackup(root, Readable.from(archiveBytes()));
+    await importBackup(root, Readable.from(archiveBytes()), { allowLegacy: path.endsWith(".roam.gz") });
     db = openDatabase(root);
     const names = tables(db),
       guard = emptyGuard(names);
@@ -316,10 +321,10 @@ try {
     positionals.length !== 2 ||
     !["backup", "restore"].includes(action) ||
     !!values.local === !!values.remote ||
-    !file.endsWith(".roam.gz")
+    !(file.endsWith(".roam.enc") || (action === "restore" && file.endsWith(".roam.gz")))
   ) {
     throw Error(
-      "用法：node cloudflare/backup.mjs backup|restore 檔名.roam.gz --remote 或 --local，可另指定 --config 本站設定檔。"
+      "用法：node cloudflare/backup.mjs backup|restore 檔名.roam.enc --remote 或 --local。還原亦支援舊版 .roam.gz，可另指定 --config 本站設定檔。"
     );
   }
   const api = cloud(resolve(values.config), values.remote);

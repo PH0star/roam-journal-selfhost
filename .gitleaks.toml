@@ -1,0 +1,16 @@
+title = "ROAM JOURNAL public repository"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "roam-journal-capability-link"
+description = "Private journey invitation or legacy tracking URL"
+regex = '''(?:[#?&]invite=|/api/tracker/)([0-9a-fA-F]{64})\b'''
+secretGroup = 1
+
+[[rules]]
+id = "roam-journal-device-or-session"
+description = "Literal journal browser credential"
+regex = '''(?i)(?:x-journal-device|__Host-roam_session|roam_session)[\x22\x27]?\s*[:=]\s*[\x22\x27]?([a-f0-9]{64})\b'''
+secretGroup = 1

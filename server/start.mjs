@@ -72,7 +72,8 @@ const server = http.createServer(async (req, res) => {
     if ((from && from !== origin.origin) || req.headers["sec-fetch-site"] === "cross-site") fail(403, "請從本站開啟。");
     const isAuth = url.pathname.startsWith("/api/auth/");
     const type = (req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
-    if (type !== "application/json" && !url.pathname.startsWith("/api/tracker/")) fail(415, "請使用 JSON。");
+    const tracker = url.pathname === "/api/tracker" || url.pathname.startsWith("/api/tracker/");
+    if (type !== "application/json" && !tracker) fail(415, "請使用 JSON。");
     const buffer = await requestBody(req, isAuth ? 8192 : 1700000);
     if (isAuth) {
       let body;
@@ -84,6 +85,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result.data);
     }
     const headers = new Headers({"Content-Type": "application/json", "X-Journal-Device": req.headers["x-journal-device"] || ""});
+    if (url.pathname === "/api/tracker" && req.headers.authorization) headers.set("Authorization", req.headers.authorization);
     const actor = (await accountFor(db, req.headers.cookie, secure))?.actor || null;
     const response = await handleJournal(new Request(url, {method: "POST", headers, body: buffer}), db, voices, actor);
     res.writeHead(response.status, Object.fromEntries(response.headers));

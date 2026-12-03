@@ -11,6 +11,8 @@ import {discoveryActions,discoveryFilters,discoveryResults,filterDirectory,clear
 import {dialog,closeDialog} from "./dialogs.js";
 import {isInstalled} from "./pwa.js";
 
+import {protectJournalTab} from "./device-data.js";
+await protectJournalTab();
 const views={overview:["旅程總覽","overview"],itinerary:["行程規劃","route"],map:["路線地圖","map"],budget:["旅費管理","wallet"],team:["旅伴與籌備","members"],chat:["旅伴互動","message"],saved:["必推景點","save"]};
 const app=document.getElementById("app"),toastEl=document.getElementById("toast");
 export const U={view:"overview",day:0,allMap:false,menu:false,favTab:"saved",query:"",adjust:false,budgetTab:"expenses",teamFilter:"all",map:null,mapKey:"",container:null};

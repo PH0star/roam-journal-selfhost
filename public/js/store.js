@@ -1,16 +1,9 @@
 import {emptyHistory,historyTarget,editName,advanceHistory,replayCommand,isItineraryEdit,itineraryHistory} from "./history.js";
 import {canPlan,canInteract,maySave} from "./permissions.js";
 import {uid,clone,checkDoc,merge,patches} from "./model.js";
-const LS="roam-selfhost-v1:",mem=new Map();
-export function read(k,fallback=null){try{const v=localStorage.getItem(LS+k);return v==null?fallback:JSON.parse(v);}catch{return mem.get(k)??fallback;}}
-export function write(k,v){mem.set(k,v);try{localStorage.setItem(LS+k,JSON.stringify(v));return true;}catch{return false;}}
-function device(){let d=read("device");if(!d){d=uid().replaceAll("-","")+uid().replaceAll("-","");write("device",d);}return d;}
-export async function api(cmd,body={},options={}){
- let r;try{r=await fetch("/api/"+cmd,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Journal-Device":device()},body:JSON.stringify(body),signal:AbortSignal.timeout(options.timeout||16000)});}catch{throw Object.assign(Error("暫時無法連線"),{offline:true});}
- if(r.ok&&options.audio)return r.blob();
- let out;try{out=await r.json();}catch{throw Object.assign(Error("目前無法連線至旅程服務"),{offline:true});}
- if(!r.ok)throw Object.assign(Error(out.error||"同步失敗"),{status:r.status,code:out.code,offline:r.status>=500});return out;
-}
+import {read,write} from "./device-data.js";
+import {api,draftDocument} from "./journal-client.js";
+export {api,read,write};
 let room=null,base=null,queue=[],version=0,saving=false,activeFlush=null,epoch=0;
 let confirmedEdits=emptyHistory(),edits=confirmedEdits,conflictCommand=null,openRequest=0;
 const rejected=new WeakMap();
@@ -18,6 +11,9 @@ let votesVersion=0, pollRequest=0;
 const voting=new Set();
 export const votePending=id=>voting.has(id);
 export const S={doc:null,id:"",role:null,member:null,votes:null,guestCode:"",sync:"準備同步",trips:[],session:null,locked:false,conflict:"",storageFailed:false};
+window.addEventListener("beforeunload", event => {
+ if(queue.length && S.storageFailed){event.preventDefault();event.returnValue="";}
+});
 let listRequest=0;
 const cacheKey=(key,session=S.session)=>session?.signedIn?"account:"+session.scope+":"+key:key;
 const savedRoom=id=>read(cacheKey("room:"+id));
@@ -120,10 +116,6 @@ export async function makeRoom(doc,id=uid()){
  checkDoc(doc);
  if(!S.session?.canCreate)throw Error("這個身分尚未取得新增旅程權限");
  await api("create",{id,doc});await openRoom(id);await refreshList().catch(()=>{});
-}
-function draftDocument(saved){
- const ops=(saved.queue||[]).flatMap(command=>Array.isArray(command)?command:command.ops);
- return ops.length?checkDoc(merge(saved.base,ops)):saved.base;
 }
 export function pendingLocalTrips(){
  if(!S.session?.canCreate)return [];

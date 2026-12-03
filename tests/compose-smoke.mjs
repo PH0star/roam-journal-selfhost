@@ -2,12 +2,14 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { newDoc } from "../public/js/model.js";
 
 const folder = mkdtempSync(join(tmpdir(), "roam-compose-"));
+process.env.ROAM_BACKUP_PASSPHRASE_FILE = join(folder, "archive-passphrase.txt");
+writeFileSync(process.env.ROAM_BACKUP_PASSPHRASE_FILE, randomBytes(32).toString("hex"), {mode:0o600});
 const primary = "http://localhost:8080";
 const restored = "http://localhost:18081";
 const restoreEnv = {...process.env, PUBLIC_ORIGIN:restored, HOST_PORT:"18081", COMPOSE_PROJECT_NAME:"roam-ci-restore-" + randomBytes(4).toString("hex")};
@@ -47,12 +49,10 @@ try {
   assert.equal((await app("get",{id})).doc.name,"容器驗證");
   console.log("容器重建後仍能讀取原旅程。");
   await run("sh",["scripts/backup.sh",folder]);
-  const files = readdirSync(folder).filter(name => name.endsWith(".roam.gz"));
+  const files = readdirSync(folder).filter(name => name.endsWith(".roam.enc"));
   assert.equal(files.length,1);
   await run("docker",["compose","build","app"],{env:restoreEnv});
-  await run("docker",["compose","run","--rm","--no-deps","-T","app","node","server/manage.mjs","restore"],{
-    env:restoreEnv,input:readFileSync(join(folder,files[0]))
-  });
+  await run("sh",["scripts/restore.sh",join(folder,files[0])],{env:restoreEnv});
   await run("docker",["compose","up","-d","--wait"],{env:restoreEnv});
   const copy = client(restored);
   await copy("auth/login",{username,password});

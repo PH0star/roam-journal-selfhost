@@ -13,7 +13,7 @@ try {
     await exportBackup(root, process.stdout);
   } else if (action === "restore") {
     if (process.stdin.isTTY) throw Error("請以標準輸入傳入備份檔。");
-    await importBackup(root, process.stdin);
+    await importBackup(root, process.stdin, { allowLegacy: !process.argv.includes("--encrypted") });
     console.error("已還原旅程與語音，站主可使用原帳號登入。");
   } else if (["setup-code", "reset-code"].includes(action)) {
     if (!existsSync(join(root, "journal", "roam.sqlite"))) throw Error("請先啟動旅途手帳，讓本站建立資料庫。");

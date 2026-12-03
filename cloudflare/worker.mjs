@@ -85,7 +85,7 @@ export default {
       if ((origin && origin !== url.origin) || request.headers.get("sec-fetch-site") === "cross-site")
         return json({ error: "請從本站開啟。" }, 403);
       const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-      if (type !== "application/json" && !path.startsWith("/api/tracker/"))
+      if (type !== "application/json" && path !== "/api/tracker" && !path.startsWith("/api/tracker/"))
         return json({ error: "請使用 JSON。" }, 415);
       const isAuth = path.startsWith("/api/auth/");
       const body = await readBytes(request, isAuth ? 8192 : 1700000);

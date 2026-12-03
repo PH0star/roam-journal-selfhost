@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm, readdir } from "node:fs/promises";
+import { mkdtemp, rm, readdir, writeFile, readFile, mkdir } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,11 +11,16 @@ import { fileURLToPath } from "node:url";
 import { newDoc, patches } from "../public/js/model.js";
 import { encodeVoice } from "../public/js/voice.js";
 
+import { verifiedGzip } from "../server/backup-crypto.mjs";
+import { Readable } from "node:stream";
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+
 const base = fileURLToPath(new URL("../", import.meta.url));
 const device = () => randomBytes(32).toString("hex");
-function manage(dir, command, input) {
+function manage(dir, command, input, extraEnv = {}) {
   return spawnSync(process.execPath, ["server/manage.mjs", command], {
-    cwd: base, env: {...process.env, DATA_DIR: dir}, input, maxBuffer: 32 * 1024 * 1024
+    cwd: base, env: {...process.env, DATA_DIR: dir, ...extraEnv}, input, maxBuffer: 32 * 1024 * 1024
   });
 }
 async function start(t, dir) {
@@ -69,6 +74,10 @@ async function expect(call, action, body = {}, status = 200) {
 
 test("two installations, setup, invitations, role enforcement, recovery and a complete voice backup", async t => {
   const root = await freshDirectory(t);
+  const secretFile = join(root, "archive-passphrase.txt");
+  await writeFile(secretFile, device() + "\n", {mode:0o600});
+  process.env.ROAM_BACKUP_PASSPHRASE_FILE = secretFile;
+  t.after(() => { delete process.env.ROAM_BACKUP_PASSPHRASE_FILE; });
   const a = join(root, "a"), b = join(root, "b"), restoredDir = join(root, "restored");
   const first = await start(t, a), second = await start(t, b);
   const owner = client(first.url), guest = client(first.url), otherOwner = client(second.url);
@@ -87,7 +96,10 @@ test("two installations, setup, invitations, role enforcement, recovery and a co
   const doc = newDoc("測試旅程", "2030-05-10", 2, "測試地區", "團長");
   await expect(owner, "create", {id,doc});
   const invite = await expect(owner, "invite", {id, role:"participant"});
-  const viewerInvite = await expect(owner, "invite", {id,role:"viewer"});
+  const viewerInvite = await expect(owner, "invite", {id});
+  assert.equal((await expect(owner, "invitation", {token:viewerInvite.token})).role, "viewer");
+  const editorInvite = await expect(owner, "invite", {id,role:"editor"});
+  assert.equal((await expect(owner,"invitation",{token:editorInvite.token})).role,"editor");
   await expect(otherOwner, "invitation", {token:invite.token}, 404);
   assert.deepEqual((await expect(otherOwner, "list")).trips, []);
   await expect(guest, "get", {id}, 403);
@@ -107,8 +119,26 @@ test("two installations, setup, invitations, role enforcement, recovery and a co
   await expect(owner, "save", {id,ops:patches(saved.doc,changed)});
   const conflict = {...saved.doc,region:"另一地區"};
   await expect(owner, "save", {id,ops:patches(saved.doc,conflict)},409);
+  const track = (path, password) => fetch(first.url + path, { method:"POST",
+    headers: password ? {authorization:"Basic " + Buffer.from("roam:" + password).toString("base64")} : {},
+    body:JSON.stringify({_type:"location",lat:23,lon:120,tst:Math.floor(Date.now()/1000),acc:10}) });
+  const native = await expect(guest,"geo-start",{id,kind:"native"});
+  assert.equal((await track("/api/tracker")).status,401);
+  assert.equal((await track("/api/tracker",native.token)).status,200);
+  assert.equal((await expect(guest,"locations",{id})).items.length,1);
+  // A 1.1 tracker row used the bare token digest. Its existing link works until reissued or revoked.
+  const old = device();
+  const fixture = new DatabaseSync(join(a,"journal","roam.sqlite"));
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  fixture.prepare("UPDATE trackers SET token=? WHERE token=?").run(hash(old), hash("native-basic:" + native.token));
+  fixture.close();
+  assert.equal((await track("/api/tracker/" + old)).status,200);
+  const reissued = await expect(guest,"geo-start",{id,kind:"native"});
+  assert.equal((await track("/api/tracker/" + old)).status,403);
+  assert.equal((await track("/api/tracker",reissued.token)).status,200);
   const inviteList = await expect(owner, "invites", {id});
   await expect(owner, "revoke", {id,key:inviteList.invites.find(i=>i.role==="participant").key});
+  assert.equal((await track("/api/tracker",reissued.token)).status,403);
   await expect(guest, "voice", {id,seq:voice.seq},403);
   const account = {username:"test-companion",password:randomBytes(20).toString("hex")};
   const registered = client(first.url);
@@ -126,6 +156,18 @@ test("two installations, setup, invitations, role enforcement, recovery and a co
   const backup = manage(a,"backup");
   assert.equal(backup.status,0,backup.stderr.toString());
   assert.equal(manage(b,"restore",backup.stdout).status,1);
+  assert.equal(backup.stdout.subarray(0,8).toString(), "ROAMENC1");
+  const noKey = {ROAM_BACKUP_PASSPHRASE_FILE:"", ROAM_BACKUP_PASSPHRASE:""};
+  assert.notEqual(manage(a,"backup",undefined,noKey).status,0);
+  assert.notEqual(manage(restoredDir,"restore",backup.stdout,{...noKey,ROAM_BACKUP_PASSPHRASE:device()}).status,0);
+  const altered = Buffer.from(backup.stdout);
+  altered[altered.length - 1] ^= 1;
+  assert.notEqual(manage(restoredDir,"restore",altered).status,0);
+  assert.ok(!(await readdir(restoredDir)).includes("journal"));
+  const legacyTemp = join(root,"legacy-payload");
+  await mkdir(legacyTemp);
+  const gzip = await readFile(await verifiedGzip(Readable.from([backup.stdout]),legacyTemp));
+  assert.equal(manage(join(root,"legacy"),"restore",gzip,noKey).status,0);
   const invalid = manage(restoredDir,"restore",backup.stdout.subarray(0,20));
   assert.notEqual(invalid.status,0);
   assert.ok(!(await readdir(restoredDir)).includes("journal"));

@@ -6,6 +6,8 @@ import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
 import { digest, lockInstance, openDatabase, transaction } from "./storage.mjs";
 
+import { backupPassphrase, encryptArchive, verifiedGzip } from "./backup-crypto.mjs";
+
 const format = "roam-journal-backup-1";
 const mediaName = /^[0-9a-f]{64}$/;
 function verifyDatabase(sql) {
@@ -22,7 +24,8 @@ function forgetSessions(sql) {
   if (sql.prepare("SELECT 1 FROM sqlite_schema WHERE name='auth_attempts'").get()) sql.exec("DELETE FROM auth_attempts");
 }
 
-export async function exportBackup(root, output) {
+export async function exportBackup(root, output, passphrase = undefined) {
+  passphrase ??= await backupPassphrase();
   const lock = lockInstance(root);
   let temp, source, archive;
   try {
@@ -51,7 +54,7 @@ export async function exportBackup(root, output) {
     archive.exec("VACUUM");
     verifyDatabase(archive);
     archive.close(); archive = null;
-    await pipeline(createReadStream(path), createGzip(), output);
+    await pipeline(createReadStream(path), createGzip(), encryptArchive(passphrase), output);
   } finally {
     source?.close(); archive?.close();
     if (temp) await rm(temp, {recursive: true, force: true});
@@ -59,7 +62,7 @@ export async function exportBackup(root, output) {
   }
 }
 
-export async function importBackup(root, input) {
+export async function importBackup(root, input, options) {
   const lock = lockInstance(root);
   let temp, sql;
   try {
@@ -70,7 +73,8 @@ export async function importBackup(root, input) {
     const folder = join(staged, "media");
     await mkdir(folder, {recursive: true, mode: 0o700});
     const path = join(staged, "roam.sqlite");
-    await pipeline(input, createGunzip(), createWriteStream(path, {flags: "wx", mode: 0o600}));
+    const gzip = await verifiedGzip(input, temp, options);
+    await pipeline(createReadStream(gzip), createGunzip(), createWriteStream(path, {flags: "wx", mode: 0o600}));
     sql = new DatabaseSync(path);
     sql.exec("PRAGMA trusted_schema=OFF; PRAGMA secure_delete=ON");
     verifyDatabase(sql);

@@ -1,4 +1,6 @@
 import { ownerApproval } from "./owner-approval.js";
+import { api as journal, draftDocument } from "./js/journal-client.js";
+import { clearDevice, withAccountLock } from "./js/device-data.js";
 const byId = id => document.getElementById(id);
 const form = byId("account-form");
 const token = new URLSearchParams(location.hash.slice(1)).get("invite");
@@ -10,7 +12,7 @@ const copy = {
   register: ["建立旅伴帳號", "取一個本站帳號並設定至少 12 個字元的密碼。登入後可在另一台裝置接續旅程。", "建立帳號"],
   setup: ["建立本站站主", "在伺服器執行 setup-code 取得一次性設定碼，再設定站主帳號與至少 12 個字元的密碼。", "完成設定"],
   recover: ["重設站主密碼", "在伺服器執行 reset-code 取得一次性設定碼，設定新密碼後可重新管理本站。", "更新密碼"],
-  logout: ["本站帳號", "", "登出"]
+  logout: ["本站帳號", "", "登出並保留離線資料"]
 };
 let state, mode;
 let approvalRequest = 0;
@@ -54,6 +56,8 @@ function show(next) {
   byId("hint").textContent = mode === "logout" ? "目前登入的帳號為 " + state.username : hint;
   byId("error").textContent = "";
   form.hidden = false;
+  byId("device-settings").hidden = !["login", "logout"].includes(mode);
+  byId("device-settings").open = mode === "logout";
   const fields = {username: !["recover","logout"].includes(mode), code: ["setup","recover"].includes(mode), password: mode !== "logout"};
   for (const [key, visible] of Object.entries(fields)) {
     const input = form.elements[key];
@@ -79,7 +83,7 @@ form.addEventListener("submit", async event => {
   try {
     const data = Object.fromEntries(new FormData(form));
     if (mode === "register") data.invite = invite;
-    await api(mode, data);
+    await withAccountLock(() => api(mode, data));
     location.replace(home);
   } catch (error) {
     byId("error").textContent = error.message || "暫時無法連線。";
@@ -87,9 +91,27 @@ form.addEventListener("submit", async event => {
     button.disabled = false;
   }
 });
+byId("clear-device").onclick = async () => {
+  if (!window.confirm("同步完成後會登出並清除本機資料。要繼續嗎？")) return;
+  const button = byId("clear-device"), status = byId("error");
+  button.disabled = byId("submit").disabled = true;
+  status.textContent = "正在確認並同步這個裝置的旅程…";
+  try {
+    await clearDevice(journal, draftDocument, () => api("logout"));
+    location.replace("/account?cleared=1");
+  } catch (error) {
+    status.textContent = "尚未清除裝置資料。" + (error.message || "請確認連線後重試。");
+  } finally {
+    button.disabled = byId("submit").disabled = false;
+  }
+};
 try {
   state = await api("status");
   show(state.setup ? "setup" : state.username ? "logout" : "login");
+  if (new URLSearchParams(location.search).get("cleared") === "1") {
+    history.replaceState(null, "", "/account");
+    byId("hint").textContent = "已登出，這個瀏覽器的本站旅程快照與匿名身分已清除。";
+  }
 } catch {
   byId("hint").textContent = "無法連到本站。請連上網路，再重新開啟帳號頁面。";
 }

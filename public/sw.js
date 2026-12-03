@@ -1,10 +1,10 @@
 const cachePrefix = "roam-selfhost-shell-";
-const cacheName = cachePrefix + "1.1.0";
+const cacheName = cachePrefix + "1.2.0";
 const shell = [
   "/offline.html", "/journal.css", "/favicon.svg", "/icons.svg", "/manifest.webmanifest",
   ...[
     "app", "pwa", "model", "curated-places", "discovery", "discovery-dialog", "history",
-    "ui", "store", "map", "taiwan-map", "geo", "dialogs", "permissions",
+    "ui", "store", "device-data", "journal-client", "map", "taiwan-map", "geo", "dialogs", "permissions",
     "reorder", "conversation", "conversation-dialog", "voice", "voice-processor"
   ].map(name => "/js/" + name + ".js"),
   ...[
@@ -27,6 +27,14 @@ self.addEventListener("activate", event => {
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
+});
+
+self.addEventListener("message", event => {
+  if (event.data !== "check-device-cleanup" || !event.ports[0]) return;
+  event.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(windows => {
+    const editing = windows.some(client => ["/", "/offline.html"].includes(new URL(client.url).pathname));
+    event.ports[0].postMessage({editing});
+  }));
 });
 
 self.addEventListener("fetch", event => {

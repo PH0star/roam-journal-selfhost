@@ -3,9 +3,10 @@ set -eu
 umask 077
 cd "$(dirname "$0")/.."
 dir=${1:-./backups}
+. ./scripts/archive-password.sh
 mkdir -p "$dir"
 tmp=$(mktemp "$dir/.roam-XXXXXXXX")
-name="$dir/roam-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.roam-}.roam.gz"
+name="$dir/roam-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.roam-}.roam.enc"
 restart=0
 cleanup() {
   status=$?
@@ -21,6 +22,6 @@ if [ "$running" = "app" ]; then
   restart=1
   docker compose stop app >&2
 fi
-docker compose run --rm --no-deps -T app node server/manage.mjs backup > "$tmp"
+docker compose run --rm --no-deps -T -e ROAM_BACKUP_PASSPHRASE app node server/manage.mjs backup > "$tmp"
 mv "$tmp" "$name"
 printf '備份完成 %s\n' "$name"

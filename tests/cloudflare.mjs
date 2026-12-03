@@ -15,6 +15,8 @@ import { blankPlace, newDoc } from "../public/js/model.js";
 import { encodeVoice } from "../public/js/voice.js";
 import { createReadStream, createWriteStream } from "node:fs";
 import { exportBackup, importBackup } from "../server/backup.mjs";
+import { verifiedGzip } from "../server/backup-crypto.mjs";
+import { copyFile } from "node:fs/promises";
 import { openDatabase, voiceStore } from "../server/storage.mjs";
 
 const runFile = promisify(execFile);
@@ -130,6 +132,10 @@ test(
   async (t) => {
     const dir = await mkdtemp(join(tmpdir(), "roam-cf-test-"));
     t.after(() => rm(dir, { recursive: true, force: true }));
+    env.ROAM_BACKUP_PASSPHRASE_FILE = join(dir, "archive-passphrase.txt");
+    await writeFile(env.ROAM_BACKUP_PASSPHRASE_FILE, token(), {mode:0o600});
+    process.env.ROAM_BACKUP_PASSPHRASE_FILE = env.ROAM_BACKUP_PASSPHRASE_FILE;
+    t.after(() => { delete process.env.ROAM_BACKUP_PASSPHRASE_FILE; });
     const a = await site(dir, "first"),
       b = await site(dir, "second");
     assert.equal((await a.sql("SELECT COUNT(*) AS n FROM d1_migrations"))[0].n, 8);
@@ -193,12 +199,21 @@ test(
     assert.ok(Buffer.byteLength(JSON.stringify(doc)) > 1024 * 1024);
     await owner("create", { id, doc });
     const invite = await owner("invite", { id, role: "participant" }),
-      readOnly = await owner("invite", { id, role: "viewer" });
+      readOnly = await owner("invite", { id });
+    assert.equal((await owner("invitation", {token: readOnly.token})).role, "viewer");
     await outsider("invitation", { token: invite.token }, 404);
     await outsider("get", { id }, 403);
     await guest("join", { token: invite.token, name: "旅伴" });
     await viewer("join", { token: readOnly.token });
     await viewer("post", { id, kind: "text", requestId: randomUUID(), text: "測試" }, 403);
+    const native = await guest("geo-start", {id,kind:"native"});
+    const track = () => fetch(first.url + "/api/tracker", {method:"POST",
+      headers:{authorization:"Basic " + Buffer.from("roam:" + native.token).toString("base64")},
+      body:JSON.stringify({_type:"location",lat:23,lon:120,tst:Math.floor(Date.now()/1000),acc:5})});
+    assert.equal((await track()).status,200);
+    assert.ok((await owner("locations",{id})).items.length);
+    await guest("geo-stop",{id,kind:"native"});
+    assert.equal((await track()).status,403);
     const account = { username: "test-member", password: token() };
     const registered = client(first.url);
     await registered("auth/register", { ...account, invite: invite.token });
@@ -221,13 +236,18 @@ test(
     await owner("auth/login", credentials);
     assert.equal((await claim()).status, 403);
 
-    const archive = join(dir, "site.roam.gz");
+    const archive = join(dir, "site.roam.enc");
     await a.archive("backup", archive);
     await assert.rejects(a.archive("backup", archive));
     await assert.rejects(a.archive("restore", archive));
-    const corrupt = join(dir, "broken.roam.gz");
+    const corrupt = join(dir, "broken.roam.enc");
     await writeFile(corrupt, (await readFile(archive)).subarray(0, 25));
     await assert.rejects(b.archive("restore", corrupt));
+    const savedKey = env.ROAM_BACKUP_PASSPHRASE_FILE;
+    env.ROAM_BACKUP_PASSPHRASE_FILE = join(dir,"wrong-passphrase.txt");
+    await writeFile(env.ROAM_BACKUP_PASSPHRASE_FILE, token(), {mode:0o600});
+    try { await assert.rejects(b.archive("restore", archive), /加密備份驗證失敗/); }
+    finally { env.ROAM_BACKUP_PASSPHRASE_FILE = savedKey; }
     assert.deepEqual((await outsider("list")).trips, []);
     // Open the Cloudflare archive with the same management functions shipped in Docker.
     const dockerRoot = join(dir, "docker");
@@ -241,9 +261,15 @@ test(
     assert.deepEqual((await voiceStore(dockerRoot).get(key)).body, wav);
     assert.equal(local.prepare("SELECT COUNT(*) AS n FROM local_sessions").get().n, 0);
     local.close();
-    const fromDocker = join(dir, "docker.roam.gz");
+    const fromDocker = join(dir, "docker.roam.enc");
     await exportBackup(dockerRoot, createWriteStream(fromDocker));
     await b.archive("restore", fromDocker);
+    const legacy = await site(dir, "legacy");
+    const stage = await mkdtemp(join(dir, "old-format-"));
+    const oldArchive = join(stage,"legacy.roam.gz");
+    await copyFile(await verifiedGzip(createReadStream(archive),stage),oldArchive);
+    await legacy.archive("restore",oldArchive);
+    assert.equal((await legacy.sql("SELECT COUNT(*) AS n FROM trip_posts WHERE kind='voice'"))[0].n,1);
     assert.equal((await b.sql("SELECT COUNT(*) AS n FROM local_sessions"))[0].n, 0);
     await assert.rejects(b.archive("restore", archive));
     const restored = client(second.url);
@@ -263,7 +289,7 @@ test(
     const prefix = (await b.sql("SELECT prefix FROM cloud_media WHERE slot=1"))[0].prefix;
     assert.match(prefix, /^restored\/[0-9a-f]{64}\/$/);
     await b.wrangler("r2", "object", "delete", b.bucket + "/" + prefix + key);
-    const missing = join(dir, "missing.roam.gz");
+    const missing = join(dir, "missing.roam.enc");
     await assert.rejects(b.archive("backup", missing));
     await assert.rejects(readFile(missing));
     assert.deepEqual(await owner("voice", { id, seq: voice.seq }), wav);

@@ -31,6 +31,11 @@
           <label id="password-field">密碼<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></label>
           <button class="btn primary" id="submit" type="submit">登入</button>
         </form>
+        <details id="device-settings" hidden>
+          <summary>共用裝置與隱私</summary>
+          <p>會先送出待同步的編輯，再登出並清除這個瀏覽器的本站旅程快照與匿名身分。匿名旅伴下次需要邀請連結才能重新加入。</p>
+          <button type="button" class="btn" id="clear-device">同步後清除此裝置資料</button>
+        </details>
         <p id="error" class="account-error" role="alert"></p>
         <div class="account-links">
           <button type="button" class="textbtn" id="switch" hidden></button>

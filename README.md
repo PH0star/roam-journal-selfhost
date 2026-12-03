@@ -26,12 +26,13 @@
 
 在 Cloudflare 控制台開啟本站 **D1** 可查閱資料表，開啟本站 **R2** 可管理錄音。忘記站主密碼時，在該站的帳號頁選 **站主重設密碼**，使用同一個 D1 Console 授權流程。重設後原站主的舊登入狀態會失效。
 
-整站備份使用 Node.js 24.14 以上版本。在個人電腦下載**部署按鈕建立在你名下的儲存庫**並進入目錄，其中的 `wrangler.json` 應列出本站實際的 D1 ID 與 R2 名稱。先安裝工具並授權自己的 Cloudflare 帳號，再執行備份。
+整站備份使用 Node.js 24.14 以上版本。在個人電腦下載**部署按鈕建立在你名下的儲存庫**並進入目錄，其中的 `wrangler.json` 應列出本站實際的 D1 ID 與 R2 名稱。先依下節建立自己的備份密碼檔，設定 ROAM_BACKUP_PASSPHRASE_FILE，再安裝工具並授權自己的 Cloudflare 帳號。
 
 ```sh
 npm ci
 npx wrangler login
-npm run cf:backup -- first-trip.roam.gz --remote
+mkdir -p "$HOME/roam-backups"
+npm run cf:backup -- "$HOME/roam-backups/first-trip.roam.enc" --remote
 ```
 
 備份檔可在 Docker 與 Cloudflare 之間還原，包含旅程、旅費、成員、帳號密碼雜湊、邀請、互動及已送出的語音。登入憑證與一次性設定碼在還原後失效。請將備份存放在站主的私人空間。D1 建立快照時會短暫暫停查詢，若期間有人移除備份需要的語音，指令會回報失敗，可重跑備份。[D1 匯出說明](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
@@ -40,10 +41,22 @@ npm run cf:backup -- first-trip.roam.gz --remote
 
 ```sh
 npm ci
-npm run cf:restore -- /path/to/first-trip.roam.gz --remote
+npm run cf:restore -- /path/to/first-trip.roam.enc --remote
 ```
 
 工具會拒絕覆蓋已有站主或旅程的站台。還原中斷時，可用同一個檔案重試。已上傳的語音位於該備份專屬的 R2 目錄，成功匯入前不會提供給旅伴。換網址後請從新站重新分享邀請。更新程式時，將新版變更合併到站主自己的儲存庫，保留該站的資源名稱與 ID，再執行 `npm run deploy` 或透過該站的 Workers Builds 發布。
+
+### 建立本站的備份密碼
+
+Docker 與 Cloudflare 共用加密格式。首次備份前，可在 macOS、Linux、WSL 或 Git Bash 執行下列指令。密碼檔放在專案之外，建立指令會拒絕覆寫同名檔案。每次開新終端機時，再執行 `export ROAM_BACKUP_PASSPHRASE_FILE=…` 那行即可。
+
+```sh
+mkdir -p "$HOME/.config/roam-journal"
+export ROAM_BACKUP_PASSPHRASE_FILE="$HOME/.config/roam-journal/backup-passphrase.txt"
+node -e 'require("node:fs").writeFileSync(process.env.ROAM_BACKUP_PASSPHRASE_FILE,require("node:crypto").randomBytes(32).toString("base64"),{flag:"wx",mode:0o600})'
+```
+
+也可自行建立 UTF-8 純文字檔，保存至少 12 字元的一行密碼。請在自己的密碼管理器另存一份。每個新 `.roam.enc` 都使用獨立隨機鹽與 nonce，以 scrypt 衍生金鑰、AES-256-GCM 加密並驗證整份備份。還原時需要備份當時的密碼，遺失後無法從站主帳號找回。舊版 `.roam.gz` 可直接還原，仍須私密保管。
 
 ### 在本機驗證 Cloudflare 範本
 
@@ -88,6 +101,21 @@ docker compose -f compose.yaml -f compose.https.yaml up -d --build
 
 在 `.env` 設 `PUBLIC_ORIGIN=https://你的實際網域`，用 `docker compose up -d --build` 啟動。讓既有代理把該 HTTPS 網域的根路徑 `/` 轉送到主機 `127.0.0.1:8080`，並保留原本的 `Host` 標頭。`HOST_PORT` 可調整主機端連接埠。若代理本身也在容器裡，請讓兩個服務加入同一個 Docker 網路，並以上游服務名稱和 8080 連接埠轉送。每一套安裝使用獨立網域或子網域。手機麥克風、定位和 Service Worker 需要安全連線。[瀏覽器安全連線說明](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts/features_restricted_to_secure_contexts)
 
+### 背景定位與存取紀錄
+
+手機 OwnTracks 的 HTTP 模式使用本站固定的 `/api/tracker` HTTPS 網址、帳號 `roam` 與旅伴在「我的位置分享」產生的七天專用密碼。將密碼填入 App 的 HTTP 密碼欄。按「重設定位密碼」或停用背景定位，就會撤銷先前的憑證。升級前已發出的舊網址可用至原到期日，提前重設後請更新手機設定。[OwnTracks HTTP 說明](https://owntracks.org/booklet/tech/http/)
+
+Caddy 範本排除新舊定位端點的存取紀錄。Cloudflare 範本關閉 Worker invocation logs 與 traces。若使用額外的 CDN、WAF、NAS 或 NGINX 日誌，請在各層排除定位端點，避免記錄 Authorization 標頭或含座標的請求本文。NGINX 可在 `http` 區塊定義下列條件，並在本站 `server` 的存取紀錄套用它。[Caddy 日誌排除說明](https://caddyserver.com/docs/caddyfile/directives/log_skip)
+
+```nginx
+map $uri $journal_access_log {
+    default 1;
+    ~^/api/tracker(?:/|$) 0;
+}
+# 放在本站 server 的 access_log 設定
+# access_log /var/log/nginx/roam-access.log combined if=$journal_access_log;
+```
+
 ## 邀請旅伴與跨裝置使用
 
 | 使用者 | 使用方式 |
@@ -98,9 +126,11 @@ docker compose -f compose.yaml -f compose.https.yaml up -d --build
 | 互動旅伴 | 留言、傳語音、分享位置、完成自己的籌備與登記自己的墊款。 |
 | 唯讀訪客 | 查看受邀旅程。 |
 
-站主或旅程建立者從旅程裡的 **分享旅程** 選擇角色，再傳送該站產生的連結。邀請有效七天，可提前撤銷。旅伴可直接用目前瀏覽器加入，或在邀請畫面選 **使用本站帳號加入 → 使用邀請建立帳號**，之後換手機即可用同一帳號登入。已用匿名身分加入的旅伴若需改用帳號，請建立者發出指定原旅伴名單的邀請，以接續原有墊款與任務。各站的帳號與邀請獨立運作。
+新邀請預設為**唯讀訪客**。旅程建立者可在 **分享旅程** 主動改選互動旅伴或可編輯旅伴，再傳送該站產生的連結。已發出的邀請沿用原權限。邀請有效七天，可提前撤銷。旅伴可直接用目前瀏覽器加入，或在邀請畫面選 **使用本站帳號加入 → 使用邀請建立帳號**，之後換手機即可用同一帳號登入。已用匿名身分加入的旅伴若需改用帳號，請建立者發出指定原旅伴名單的邀請，以接續原有墊款與任務。各站的帳號與邀請獨立運作。
 
 旅程開啟後，離線時可暫存支援的行程編輯，恢復連線後送出。匿名旅伴可在曾經開啟的裝置離線重開最近核驗的旅程。帳號冷啟動、初次加入、語音傳送與播放及即時定位需連線。
+
+在共用電腦，離開前到 **本站帳號 → 共用裝置與隱私 → 同步後清除此裝置資料**。關閉本站其他旅程分頁或 PWA，保持連線。工具依序送出本機待同步編輯，完成後登出，清除這個瀏覽器的本站快照、佇列與匿名身分。若有衝突、失去權限、其他帳號尚待同步或連線中斷，會保留裝置資料並告知原因。匿名旅伴清除後需要邀請連結才能重新加入。個人裝置可使用「登出並保留離線資料」。
 
 ## 資料放在哪裡
 
@@ -114,17 +144,17 @@ docker compose -f compose.yaml -f compose.https.yaml up -d --build
 
 ## 備份、還原與更新
 
-在 macOS、Linux、WSL 或 Git Bash 的專案目錄執行下列指令。備份時服務會短暫停止，完成後回復原來的執行狀態。檔案寫入 `backups/`，可另存到只有站主能存取的位置。
+在 macOS、Linux、WSL 或 Git Bash 的專案目錄執行下列指令。先依「建立本站的備份密碼」設定密碼檔。備份時服務會短暫停止，完成後回復原來的執行狀態。檔案寫入 `backups/`，可另存到只有站主能存取的位置。
 
 ```sh
 sh scripts/backup.sh
 ```
 
-備份封裝資料庫與語音，逐檔保存校驗碼。備份檔內含私人旅程與密碼雜湊，格式為壓縮 SQLite，請依主機環境設定檔案權限及加密保存。要還原時，在**全新資料區**執行下列指令。以下用另一個 Compose 專案和不同連接埠示範，請把檔名換成實際備份。
+加密備份封裝資料庫與語音，並保存語音檔的校驗碼。要還原時，在**全新資料區**執行下列指令。以下用另一個 Compose 專案和不同連接埠示範，請把檔名換成實際備份。
 
 ```sh
 docker compose -p roam-restore build app
-docker compose -p roam-restore run --rm --no-deps -T app node server/manage.mjs restore < backups/你的備份.roam.gz
+COMPOSE_PROJECT_NAME=roam-restore sh scripts/restore.sh backups/你的備份.roam.enc
 HOST_PORT=8081 PUBLIC_ORIGIN=http://localhost:8081 docker compose -p roam-restore up -d
 ```
 
@@ -148,7 +178,13 @@ node --test tests/*.test.mjs
 node server/start.mjs
 ```
 
-在另一個終端機執行 `node server/manage.mjs setup-code`。預設網址為 `http://localhost:8080`，資料在 `./data/`。`DATA_DIR`、`PORT`、`BIND_ADDRESS` 與 `PUBLIC_ORIGIN` 可透過執行環境設定。直接啟動 Node.js 要載入 `.env` 時，使用 `node --env-file=.env server/start.mjs`，管理指令也使用相同的環境設定。服務停止時可執行 `node server/manage.mjs backup > journal.roam.gz`，再以空白的 `DATA_DIR` 執行 `node server/manage.mjs restore < journal.roam.gz`。
+在另一個終端機執行 `node server/manage.mjs setup-code`。預設網址為 `http://localhost:8080`，資料在 `./data/`。`DATA_DIR`、`PORT`、`BIND_ADDRESS` 與 `PUBLIC_ORIGIN` 可透過執行環境設定。直接啟動 Node.js 要載入 `.env` 時，使用 `node --env-file=.env server/start.mjs`，管理指令也使用相同的環境設定。設定備份密碼檔、停止服務後，以 `umask 077` 設定私人檔案權限再執行 `node server/manage.mjs backup > journal.roam.enc`。還原時以空白的 `DATA_DIR` 執行 `node server/manage.mjs restore --encrypted < journal.roam.enc`。舊版 gzip 檔使用 `node server/manage.mjs restore < journal.roam.gz`。
+
+## 提交公開版本前
+
+開發者可安裝 Gitleaks 並在專案執行 `git config core.hooksPath .githooks`。提交時會檢查暫存區的檔案、常見憑證、旅程邀請與舊定位連結，攔下 SQL 資料匯出、SQLite、WAV、整站備份及常見金鑰檔。空庫遷移放在 `drizzle/NNNN_name.sql`。請在專案外保存站主密碼、實際邀請與備份材料。[Gitleaks](https://github.com/gitleaks/gitleaks)
+
+GitHub Actions 會掃描已推送的提交歷史與 PR，並執行包含開發依賴的 npm audit。公開儲存庫收到直接推送時內容已可讀取，提交前請先在本機啟用上述檢查。
 
 ## 地圖資料
 
