@@ -134,11 +134,21 @@ export async function clearDevice(request, draftDocument, logout) {
     await checkOlderTabs();
     const rooms = pendingRooms();
     const { session } = await request("list");
-    for (const { scope, snapshot } of rooms) {
-      if ((scope && scope !== session.scope) || (snapshot.scope || scope) !== session.scope)
-        throw Error("有其他身分或舊版旅程的待同步編輯。請先以原身分回到旅程完成同步。");
+    const toSync = [];
+    for (const room of rooms) {
+      const { scope, snapshot, id } = room;
+      if ((scope && scope !== session.scope) || (snapshot.scope && snapshot.scope !== session.scope))
+        throw Error("有其他身分的待同步編輯。請先以原身分回到旅程完成同步。");
+      if (!scope && !snapshot.scope) {
+        // Earlier releases could leave a second, unattributed queue after recovering a draft.
+        // Never send those operations. Only an identical, independently verified server copy is safe.
+        const remote = await request("get", { id, expectedScope: session.scope });
+        if (remote.role !== snapshot.role || remote.member !== snapshot.member ||
+            JSON.stringify(remote.doc) !== JSON.stringify(draftDocument(snapshot)))
+          throw Error("有舊版旅程的待同步編輯，請先以原身分回到旅程確認草稿。");
+      } else toSync.push(room);
     }
-    for (const room of rooms) await syncRoom(room, session, request, draftDocument);
+    for (const room of toSync) await syncRoom(room, session, request, draftDocument);
     for (const id of read("stop-gps", [])) await request("geo-stop", { id, kind: "browser", expectedScope: session.scope });
     // Check storage is writable before closing the server session. A fresh marker
     // also prevents pages restored from the back/forward cache from writing old snapshots.

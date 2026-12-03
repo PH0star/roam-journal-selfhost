@@ -121,15 +121,20 @@ export function pendingLocalTrips(){
  if(!S.session?.canCreate)return [];
  return read("trips",[]).filter(t=>{
    const saved=read("room:"+t.id);
-   if(!saved?.needCreate||saved.role!=="owner"||!saved.base||S.trips.some(live=>live.id===t.id)||(saved.scope&&saved.scope!==S.session.scope))return false;
+   if(!saved?.needCreate||saved.role!=="owner"||!saved.base||(saved.scope&&saved.scope!==S.session.scope))return false;
    return true;
  }).map(t=>({id:t.id,name:read("room:"+t.id).base.name}));
 }
 export async function recoverLocalTrip(id){
  if(!pendingLocalTrips().some(t=>t.id===id))throw Error("找不到可同步的旅程草稿");
- const saved=read("room:"+id),doc=draftDocument(saved);
- await api("create",{id,doc});await openRoom(id,doc);
- if(S.session.signedIn)write("room:"+id,{...saved,needCreate:false});
+ const key="room:"+id,saved=read(key),doc=draftDocument(saved),scope=S.session.scope;
+ await api("create",{id,doc,expectedScope:scope});
+ const remote=await api("get",{id,expectedScope:scope});
+ if(remote.role!=="owner"||remote.member!==(saved.member??doc.members[0]?.id)||JSON.stringify(remote.doc)!==JSON.stringify(doc))
+   throw Error("站內資料與草稿不同，已保留本機草稿，請先確認旅程內容");
+ if(JSON.stringify(read(key))!==JSON.stringify(saved))throw Error("其他分頁剛更新草稿，請重新同步");
+ await openRoom(id,doc);
+ if(S.session?.signedIn && S.session.scope===scope && JSON.stringify(read(key))===JSON.stringify(saved))write(key,null);
  await refreshList().catch(()=>{});
 }
 export async function refreshList(){

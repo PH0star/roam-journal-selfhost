@@ -54,14 +54,21 @@ test("a foreign or unidentified draft, an open tab, and a failed connection all 
   await assert.rejects(f.clear(), /其他身分/);
   assert.deepEqual(f.calls, ["list"]);
   f.storage.removeItem(prefix + "account:other:room:other");
-  f.saveRoom("room:unidentified", {needCreate:true, scope:undefined});
-  await assert.rejects(f.clear(), /其他身分/);
+  f.saveRoom("room:unidentified", {needCreate:true, scope:undefined,base:{name:"unsaved draft"}});
+  await assert.rejects(f.clear(), /舊版旅程/);
   f.storage.removeItem(prefix + "room:unidentified");
   await assert.rejects(f.clear(async () => {throw Error("offline");}), /offline/);
   f.nav.locks.request = async (_name,_opts,fn) => fn(null);
   await assert.rejects(f.clear(), /其他旅程分頁/);
   assert.equal(f.data.read("room:own").queue.length, 1);
   assert.equal(f.signedOut(), false);
+});
+test("an old duplicate is cleared only when its complete document and membership already match the server", async t => {
+  const f = await fixture(t);
+  f.saveRoom("room:old", {scope:undefined});
+  await f.clear();
+  assert.deepEqual(f.calls, ["list","get"]);
+  assert.equal(f.signedOut(),true);
 });
 test("a conflict checkpoints only acknowledged commands and a retry completes the remaining queue", async t => {
   const f = await fixture(t);
