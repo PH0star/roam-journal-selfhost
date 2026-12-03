@@ -154,7 +154,7 @@ function render(){
  if(!edit())U.adjust=false;
  if(gestures?.busy()){if(U.adjust&&U.view==="itinerary")return;gestures.cancel();}
  if((U.view==="chat"&&!interact())||(U.view==="itinerary"&&!edit()))U.view="overview";
- const currentChat=U.view==="chat"?JSON.stringify([S.id,S.role,S.member,U.menu,S.doc.name,S.doc.members.map(m=>[m.id,m.name]),S.doc.favorites.length]):"";
+ const currentChat=U.view==="chat"?JSON.stringify([S.id,S.role,S.member,S.session?.voiceEnabled,S.session?.isAdmin,U.menu,S.doc.name,S.doc.members.map(m=>[m.id,m.name]),S.doc.favorites.length]):"";
  if(currentChat&&currentChat===chatKey){
    const badge=app.querySelector(".sync");
    const label=S.storageFailed?"裝置空間不足":S.sync;

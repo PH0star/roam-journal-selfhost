@@ -17,6 +17,8 @@ node_modules/
 *.sql.dump
 *.sql
 !/drizzle/[0-9][0-9][0-9][0-9]_*.sql
+!/install/no-voice/drizzle/[0-9][0-9][0-9][0-9]_*.sql
+*.voice-upgrade.lock*
 *.dump
 *.bak
 *.db-*

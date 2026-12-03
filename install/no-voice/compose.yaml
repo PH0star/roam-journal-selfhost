@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    volumes:
+      - journal_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "const u=new URL(process.env.PUBLIC_ORIGIN);require('http').get({hostname:'127.0.0.1',port:8080,path:'/health',headers:{host:u.host}},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  journal_data:

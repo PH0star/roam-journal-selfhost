@@ -1,32 +1,42 @@
 # 旅途手帳 ROAM JOURNAL · 自架版
 
-把旅途手帳安裝在自己的伺服器，再把旅程邀請連結交給旅伴。每一站擁有自己的 HTTPS 網址、站主、旅程資料庫與私有語音空間。手機可安裝成 PWA。
+用自己的網址管理行程、旅費、旅伴和留言。每位站主獨立安裝，旅伴用該站的邀請連結加入。手機可將網站安裝成 PWA。
 
-可以規劃每日行程、拖曳景點並重算交通時間，記錄預算、墊款與分帳，也能和旅伴留言、錄音、約定會合及分享位置。新安裝的旅程清單是空的，探索頁的內建景點可用來規劃第一趟旅程。
+## 選擇 Cloudflare 部署方式
 
-## 部署到自己的 Cloudflare 帳號
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PH0star/roam-journal-selfhost)
-
-1. 登入自己的 Cloudflare 帳號，在 **R2 Object Storage** 完成啟用。首次啟用可能需要提供付款方式，請先確認帳號的方案與用量。[R2 啟用說明](https://developers.cloudflare.com/r2/get-started/) · [Workers 方案限制](https://developers.cloudflare.com/workers/platform/limits/)
-2. 按上方 **Deploy to Cloudflare**，連接自己的 GitHub 帳號。在部署畫面為這一站選擇全新的 Worker、D1 資料庫與 R2 儲存桶名稱。保留部署指令 `npm run deploy`，它會先建立空資料表，再發布網站。R2 維持私有，語音由網站依旅程權限提供。[部署按鈕說明](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
-3. 開啟部署結果中的 **`https://…workers.dev`** 網址，選 **設定本站**。複製畫面上的 D1 授權指令，在自己 Cloudflare 帳號的 **D1 → 本站資料庫 → Console** 執行。回到剛才的分頁，輸入自訂帳號與至少 12 字元的密碼，按 **完成設定**。這份授權限用一次，執行後 15 分鐘內有效。
-4. 建立第一趟旅程，從 **分享旅程** 選擇旅伴角色並傳送邀請連結。只有站主需要雲端帳號，旅伴從該站網址加入。要使用自訂網域，可在 Worker 的 **Settings → Domains & Routes** 設定，再從新網址分享。
-
-| 安裝方式 | 網站與 API | 旅程與帳號 | 私有語音 |
+| 快捷入口 | 什麼時候選 | 部署環境 | 完成後 |
 |---|---|---|---|
-| Cloudflare | Workers 與靜態網站資產 | 該站的 D1 資料庫，綁定名稱 `DB` | 該站的 R2 儲存桶，綁定名稱 `VOICE` |
-| Docker／VPS／NAS | Node.js，可搭配 Caddy 提供 HTTPS | 主機持久卷宗的 SQLite | 同一卷宗的 `journal/media/` |
+| **[無語音安裝][quiet]**<br>[![將無語音版部署到 Cloudflare][badge]][quiet] | 第一次建站，想先用行程、分帳、文字留言和會合 | 自己的 GitHub、Cloudflare 帳號，Workers + D1。免啟用 R2 | 取得新網址與空資料庫，可直接邀請旅伴 |
+| **[升級語音傳送](docs/upgrade-voice.md)**<br>[開啟 Cloudflare R2][r2] | 已有無語音站，想讓同一批旅伴開始錄音 | 原站的管理權、原 GitHub 儲存庫，以及同帳號內的私有 R2 儲存桶 | 沿用原網址、D1、帳號、旅程及邀請連結，新增錄音與播放 |
+| **[完整系統安裝][full]**<br>[![將完整版部署到 Cloudflare][badge]][full] | 建立新站，從第一天就需要語音 | 自己的 GitHub、Cloudflare 帳號，Workers + D1 + 已啟用 R2 的帳號 | 取得新網址、空資料庫和獨立的私有錄音空間 |
 
-兩種安裝均支援同一套 PWA、旅程邀請與角色權限。新站預設只有內建景點素材。旅程、帳號、錄音與備份由各站主自行保存。
+[quiet]: https://deploy.workers.cloudflare.com/?url=https://github.com/PH0star/roam-journal-selfhost/tree/main/install/no-voice
+[full]: https://deploy.workers.cloudflare.com/?url=https://github.com/PH0star/roam-journal-selfhost
+[badge]: https://deploy.workers.cloudflare.com/button
+[r2]: https://dash.cloudflare.com/?to=/:account/r2/overview
+
+**兩種新站都可以用瀏覽器完成部署。** Workers 提供網站與 API，D1 的 `DB` 綁定保存旅程、帳號、文字留言與會合約定。啟用語音後，錄音檔存放在私有 R2 的 `VOICE` 綁定。旅伴用支援麥克風的瀏覽器開啟本站 HTTPS 網址並允許錄音即可使用。
+
+無語音版只使用 Workers 和 D1，各服務依帳號方案與額度運作。語音版需要站主自行完成 R2 訂閱，R2 含每月免費用量，超過適用額度會依用量計費。[Workers 限制](https://developers.cloudflare.com/workers/platform/limits/) · [D1 方案與用量](https://developers.cloudflare.com/d1/platform/pricing/) · [R2 啟用說明](https://developers.cloudflare.com/r2/get-started/) · [R2 費用](https://developers.cloudflare.com/r2/pricing/)
+
+### 新站首次安裝
+
+1. 在上表點選 **無語音安裝** 或 **完整系統安裝**。完整版先在自己的 Cloudflare 帳號啟用 R2。
+2. 登入 Cloudflare 並連接 GitHub，選擇要建立在自己名下的儲存庫。為本站指定新的 Worker 與 D1 名稱，完整版另需指定私有 R2 儲存桶。部署指令使用 `npm run deploy`，會先建立空資料表，再發布網站。[Cloudflare 部署按鈕說明](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+3. 開啟部署結果中的 **`https://…workers.dev`** 網址，按 **設定本站**。複製畫面上的 D1 授權指令，到自己的 Cloudflare 控制台 **D1 → 本站資料庫 → Console** 執行。回到同一分頁，自訂站主帳號及至少 12 字元的密碼，按 **完成設定**。授權碼限用一次，執行後 15 分鐘內有效。
+4. 建立第一趟旅程，在 **分享旅程** 選擇旅伴角色並傳送邀請連結。使用自訂網域的站主可在 Worker 的 **Settings → Domains & Routes** 綁定網域，再從該網址分享。
+
+**已有無語音站**可在原站以站主身分開啟 **帳號與登出 → 升級語音傳送**。從這裡連到自己的 GitHub 升級流程，合併設定並等候原 Worker 部署完成，即可回到原旅程錄音。[既有站升級步驟](docs/upgrade-voice.md)
+
+**Docker／VPS／NAS** 可用 Docker Engine 或 Docker Desktop 搭配 Compose v2 安裝。SQLite 與錄音都存在主機持久卷宗，無須 Cloudflare 帳號或 R2。對外提供錄音時請設定 HTTPS。[在電腦上試用](#在電腦上試用)
 
 站主設定與登入使用和 Docker 相同的 scrypt 密碼雜湊。Workers Free 有每次請求的 CPU 時間限制。若收到 Cloudflare 1102，可在 Workers Metrics 查看 CPU 用量並確認本站的方案額度。[Workers 執行限制](https://developers.cloudflare.com/workers/platform/limits/)
 
 ### Cloudflare 資料管理、備份與更新
 
-在 Cloudflare 控制台開啟本站 **D1** 可查閱資料表，開啟本站 **R2** 可管理錄音。忘記站主密碼時，在該站的帳號頁選 **站主重設密碼**，使用同一個 D1 Console 授權流程。重設後原站主的舊登入狀態會失效。
+在 Cloudflare 控制台開啟本站 **D1** 可查閱資料表，已啟用語音的站主可在本站 **R2** 管理錄音。忘記站主密碼時，在該站的帳號頁選 **站主重設密碼**，使用同一個 D1 Console 授權流程。重設後原站主的舊登入狀態會失效。
 
-整站備份使用 Node.js 24.14 以上版本。在個人電腦下載**部署按鈕建立在你名下的儲存庫**並進入目錄，其中的 `wrangler.json` 應列出本站實際的 D1 ID 與 R2 名稱。先依下節建立自己的備份密碼檔，設定 ROAM_BACKUP_PASSPHRASE_FILE，再安裝工具並授權自己的 Cloudflare 帳號。
+整站備份使用 Node.js 24.14 以上版本。在個人電腦下載**部署按鈕建立在你名下的儲存庫**並進入目錄，其中的 `wrangler.json` 應列出本站實際的 D1 ID，啟用語音時還須有正確的 R2 名稱。先依下節建立自己的備份密碼檔，設定 ROAM_BACKUP_PASSPHRASE_FILE，再安裝工具並授權自己的 Cloudflare 帳號。
 
 ```sh
 npm ci
@@ -34,6 +44,8 @@ npx wrangler login
 mkdir -p "$HOME/roam-backups"
 npm run cf:backup -- "$HOME/roam-backups/first-trip.roam.enc" --remote
 ```
+
+無語音站可直接備份及還原 D1。若備份中已有錄音，還原目標需要可用的私有 R2。缺少綁定時，工具會在寫入前停止。來源站已有錄音卻失去綁定時，請重新接回原儲存桶，再做整站備份。
 
 備份檔可在 Docker 與 Cloudflare 之間還原，包含旅程、旅費、成員、帳號密碼雜湊、邀請、互動及已送出的語音。登入憑證與一次性設定碼在還原後失效。請將備份存放在站主的私人空間。D1 建立快照時會短暫暫停查詢，若期間有人移除備份需要的語音，指令會回報失敗，可重跑備份。[D1 匯出說明](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
 
@@ -66,7 +78,7 @@ npm run cf:dev
 npm run test:cloudflare
 ```
 
-`cf:dev` 使用本機的 D1 與 R2 模擬資源。測試會另建隔離資料區，依序驗證空庫、首次站主設定、站際隔離、邀請權限、語音與大旅程備份還原。使用指令測試整站備份時，以 `--local` 選擇本機資料。
+`cf:dev` 依目前範本使用本機的 D1，啟用語音時另用本機模擬 R2。測試會另建隔離資料區，驗證無語音空庫、首次站主設定、原站升級、站際隔離、邀請權限，以及含錄音與無錄音的大旅程加密備份還原。使用指令測試整站備份時，以 `--local` 選擇本機資料。
 
 ## 在電腦上試用
 
@@ -88,7 +100,7 @@ docker compose exec app node server/manage.mjs setup-code
 ### VPS 或有對外網路的 NAS
 
 1. 將自己的網域指向主機。讓外部能以 TCP 連接 80 和 443 連接埠，家用主機視網路配置設定轉送。
-2. 複製 `.env.example` 為 `.env`，新增一行 `JOURNAL_DOMAIN=你的實際網域`。例如 `JOURNAL_DOMAIN=travel.example.com`。Caddy 範本會由這個值設定應用程式的對外網址。
+2. 複製 `docker.env.example` 為 `.env`，新增一行 `JOURNAL_DOMAIN=你的實際網域`。例如 `JOURNAL_DOMAIN=travel.example.com`。Caddy 範本會由這個值設定應用程式的對外網址。
 3. 在專案目錄啟動網站與 HTTPS 代理。
 
 ```sh
@@ -181,6 +193,8 @@ node server/start.mjs
 在另一個終端機執行 `node server/manage.mjs setup-code`。預設網址為 `http://localhost:8080`，資料在 `./data/`。`DATA_DIR`、`PORT`、`BIND_ADDRESS` 與 `PUBLIC_ORIGIN` 可透過執行環境設定。直接啟動 Node.js 要載入 `.env` 時，使用 `node --env-file=.env server/start.mjs`，管理指令也使用相同的環境設定。設定備份密碼檔、停止服務後，以 `umask 077` 設定私人檔案權限再執行 `node server/manage.mjs backup > journal.roam.enc`。還原時以空白的 `DATA_DIR` 執行 `node server/manage.mjs restore --encrypted < journal.roam.enc`。舊版 gzip 檔使用 `node server/manage.mjs restore < journal.roam.gz`。
 
 ## 提交公開版本前
+
+維護者更新公開程式時，先將新增的來源檔加入 Git，再執行 `node scripts/sync-cloudflare-template.mjs --write`，同步可獨立部署的無語音範本。GitHub Actions 會核對兩份程式及部署設定。
 
 開發者可安裝 Gitleaks 並在專案執行 `git config core.hooksPath .githooks`。提交時會檢查暫存區的檔案、常見憑證、旅程邀請與舊定位連結，攔下 SQL 資料匯出、SQLite、WAV、整站備份及常見金鑰檔。空庫遷移放在 `drizzle/NNNN_name.sql`。請在專案外保存站主密碼、實際邀請與備份材料。[Gitleaks](https://github.com/gitleaks/gitleaks)
 

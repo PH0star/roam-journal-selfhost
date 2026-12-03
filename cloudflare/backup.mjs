@@ -40,8 +40,8 @@ function matchVersions(expected, actual) {
   if (JSON.stringify(expected) !== JSON.stringify(actual))
     throw Error("備份工具與 D1 的資料表版本不同。請使用該站部署的版本並確認遷移完成。");
 }
-function audioKeys(db) {
-  return db
+function audioKeys(db, api) {
+  const keys = db
     .prepare(
       "SELECT DISTINCT audio_key AS key FROM trip_posts WHERE kind='voice' AND ready=1 ORDER BY audio_key"
     )
@@ -50,12 +50,15 @@ function audioKeys(db) {
       if (typeof key !== "string" || !key.startsWith("voice/")) throw Error("語音索引無效。");
       return key;
     });
+  if (keys.length && !api.hasVoiceBucket)
+    throw Error("這份資料含有語音。請先綁定本站私有 R2 儲存桶 VOICE，再執行整站備份或還原。");
+  return keys;
 }
 function cloud(configPath, remote) {
   const config = unstable_readConfig({ config: configPath });
   const database = config.d1_databases?.find((entry) => entry.binding === "DB");
   const bucket = config.r2_buckets?.find((entry) => entry.binding === "VOICE")?.bucket_name;
-  if (!database || !bucket) throw Error("設定檔缺少本站 DB 或 VOICE 綁定。");
+  if (!database) throw Error("設定檔缺少本站 D1 的 DB 綁定。");
   if (remote && (!database.database_id || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(database.database_id)))
     throw Error("請使用部署後含有本站實際 D1 ID 的設定檔。");
   const target = remote ? "--remote" : "--local";
@@ -87,6 +90,7 @@ function cloud(configPath, remote) {
     return json ? JSON.parse(stdout)[0].results : null;
   }
   return {
+    hasVoiceBucket: Boolean(bucket),
     exportData(path, names) {
       run([
         "d1",
@@ -172,7 +176,7 @@ async function backup(api, path) {
     );
     const prefix = db.prepare("SELECT prefix FROM cloud_media WHERE slot=1").get()?.prefix || "";
     if (prefix && !/^restored\/[a-f0-9]{64}\/$/.test(prefix)) throw Error("語音目錄格式無效。");
-    const keys = audioKeys(db);
+    const keys = audioKeys(db, api);
     db.exec(
       "DROP TABLE d1_migrations; DELETE FROM cloud_media; DELETE FROM sqlite_sequence WHERE name<>'trip_posts'"
     );
@@ -276,6 +280,7 @@ async function restore(api, path) {
     }
     await importBackup(root, Readable.from(archiveBytes()), { allowLegacy: path.endsWith(".roam.gz") });
     db = openDatabase(root);
+    const keys = audioKeys(db, api);
     const names = tables(db),
       guard = emptyGuard(names);
     matchVersions(
@@ -284,8 +289,8 @@ async function restore(api, path) {
     );
     if (!api.query("SELECT (" + guard + ") AS empty")[0]?.empty)
       throw Error("目標站已使用。請還原至已完成遷移、尚未設定站主的全新站台。");
-    const prefix = "restored/" + hash.digest("hex") + "/";
-    for (const key of audioKeys(db)) {
+    const prefix = keys.length ? "restored/" + hash.digest("hex") + "/" : "";
+    for (const key of keys) {
       const file = join(root, "journal", "media", digest(key));
       api.put(prefix + key, file);
       const verify = join(temp, "verify.wav");

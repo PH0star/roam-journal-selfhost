@@ -58,10 +58,20 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Verify the standalone D1-only installer
+        if: github.repository == 'PH0star/roam-journal-selfhost'
+        run: node scripts/sync-cloudflare-template.mjs --check
       - run: npm ci
       - run: npm audit --audit-level=high
       - name: Validate Worker bundle and bindings
         run: npx --no-install wrangler deploy --dry-run
+      - name: Build the D1-only template in an isolated directory
+        if: github.repository == 'PH0star/roam-journal-selfhost'
+        run: |
+          cp -R install/no-voice "$RUNNER_TEMP/roam-no-voice"
+          cd "$RUNNER_TEMP/roam-no-voice"
+          npm ci
+          npx --no-install wrangler deploy --dry-run
       - name: Open the Cloudflare first-run form in Chrome
         run: |
           npx --no-install wrangler d1 migrations apply DB --local

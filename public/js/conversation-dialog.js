@@ -22,9 +22,14 @@ export function managePost(action,seq,ui) {
 
 export function compose(kind,ui,row=null) {
   if(!canInteract(S.role))throw Error("請以旅伴身分加入後再留言");
+  function checkVoice() {
+    if(kind==="voice" && S.session?.voiceEnabled!==true)throw Error("本站目前無法傳送語音留言");
+  }
+  checkVoice();
   const {modal,field,inp,op,okay}=ui, trip=S.id;
   let lastPayload="", requestId=uid();
   async function post(payload) {
+    checkVoice();
     if(trip!==S.id || !canInteract(S.role))throw Error("旅程身分已變更，請重新開啟留言");
     const data=JSON.stringify(payload);
     if(lastPayload && data!==lastPayload) requestId=uid();
@@ -86,6 +91,7 @@ export function compose(kind,ui,row=null) {
   submit.disabled=true;
   function cleanup() {clearInterval(ticker);clearTimeout(limit);source?.dispose();if(previewUrl)URL.revokeObjectURL(previewUrl);}
   async function start() {
+    checkVoice();
     source?.dispose();source=microphone();submit.disabled=true;
     audio.pause();audio.hidden=true;status.textContent="正在請求麥克風權限…";
     try {

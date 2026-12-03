@@ -40,6 +40,7 @@ async function readBytes(req, limit) {
 }
 
 function voiceStore(bucket, db) {
+  if (!bucket) return null;
   let selected;
   function prefix() {
     selected ??= db
@@ -107,7 +108,10 @@ export default {
           secure,
           peer: request.headers.get("cf-connecting-ip") || "local"
         });
-        if (action === "status") result.data.setupProvider = "cloudflare";
+        if (action === "status") {
+          result.data.setupProvider = "cloudflare";
+          result.data.voiceEnabled = Boolean(env.VOICE);
+        }
         return json(result.data, 200, result.cookie);
       }
       const actor = await accountFor(db, cookie, secure);

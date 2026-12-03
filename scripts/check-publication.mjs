@@ -10,7 +10,7 @@ const records = mode === "--staged"
     .map(tree => git("ls-tree", "-rz", tree));
 const checked = new Map();
 const blocked = new Set();
-const migration = /^drizzle\/\d{4}_[a-z0-9_]+\.sql$/;
+const migration = /^(?:install\/no-voice\/)?drizzle\/\d{4}_[a-z0-9_]+\.sql$/;
 function privatePath(path) {
   if (migration.test(path) || path === ".env.example") return false;
   return /(?:^|\/)(?:\.env(?:$|\.)|\.dev\.vars|\.wrangler(?:\/|$)|(?:backups?|data|secrets?)\/|\.roam-export-|id_(?:rsa|ed25519)(?:$|\.)|(?:credentials|service[-_]?account)[^/]*\.json$|[^/]*(?:passphrase|password)\.(?:key|txt)$)/i.test(path)

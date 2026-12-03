@@ -1,0 +1,38 @@
+name: 升級語音傳送
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: Cloudflare 上已建立的本站私有 R2 儲存桶名稱
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  prepare:
+    if: github.repository != 'PH0star/roam-journal-selfhost' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: 在既有站台設定加入語音
+        env:
+          R2_BUCKET: ${{ inputs.bucket }}
+        run: node cloudflare/enable-voice.mjs "$R2_BUCKET"
+      - name: 建立設定分支並提供合併連結
+        shell: bash
+        run: |
+          if git diff --quiet -- wrangler.json; then
+            echo '本站設定已使用這個語音儲存桶。請確認 Workers Builds 已部署，再回到原網址試錄。' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="roam-voice-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- wrangler.json
+          git commit -m "Enable private voice storage on the existing Worker"
+          git push origin "HEAD:refs/heads/$branch"
+          base=$(node -p 'encodeURIComponent(process.env.GITHUB_REF_NAME)')
+          echo "[檢查並合併升級設定]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$base...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          echo '選 Create pull request，核對原 Worker 名稱、D1 ID 和 VOICE 儲存桶，合併到本站的部署分支。' >> "$GITHUB_STEP_SUMMARY"

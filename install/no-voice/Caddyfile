@@ -1,0 +1,5 @@
+{$JOURNAL_DOMAIN} {
+  @location path /api/tracker /api/tracker/*
+  log_skip @location
+  reverse_proxy app:8080
+}

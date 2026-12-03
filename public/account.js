@@ -58,6 +58,9 @@ function show(next) {
   form.hidden = false;
   byId("device-settings").hidden = !["login", "logout"].includes(mode);
   byId("device-settings").open = mode === "logout";
+  const upgrade=byId("upgrade-voice");
+  upgrade.hidden = !(mode === "logout" && state.isAdmin && state.setupProvider === "cloudflare" && state.voiceEnabled === false);
+  if (!upgrade.hidden && location.hash === "#upgrade-voice") upgrade.open = true;
   const fields = {username: !["recover","logout"].includes(mode), code: ["setup","recover"].includes(mode), password: mode !== "logout"};
   for (const [key, visible] of Object.entries(fields)) {
     const input = form.elements[key];
@@ -74,6 +77,19 @@ function show(next) {
   byId("switch").textContent = mode === "login" ? "使用邀請建立帳號" : "回到登入";
   byId("recovery").hidden = mode !== "login";
 }
+byId("upgrade-repo").onsubmit = event => {
+  event.preventDefault();
+  const input = event.currentTarget.elements.repo;
+  const match = /^https:\/\/github\.com\/([a-z0-9-]+)\/([a-z0-9_.-]+)\/?$/i.exec(input.value.trim());
+  const repo = match?.[2].replace(/\.git$/i, "");
+  if (!repo || repo === "." || repo === ".." || (match[1]+"/"+repo).toLowerCase() === "ph0star/roam-journal-selfhost") {
+    input.setCustomValidity("請填寫當初部署本站時建立在你名下的 GitHub 儲存庫網址。");
+    input.reportValidity();
+    return;
+  }
+  location.assign("https://github.com/"+match[1]+"/"+repo+"/actions/workflows/upgrade-voice.yml");
+};
+byId("upgrade-repo").elements.repo.oninput = event => event.target.setCustomValidity("");
 byId("switch").onclick = () => show(mode === "login" ? "register" : "login");
 byId("recovery").onclick = () => show("recover");
 form.addEventListener("submit", async event => {

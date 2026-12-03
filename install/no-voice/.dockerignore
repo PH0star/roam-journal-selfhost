@@ -1,0 +1,10 @@
+**
+!package.json
+!server/
+!server/**
+!lib/
+!lib/**
+!drizzle/
+!drizzle/*.sql
+!public/
+!public/**

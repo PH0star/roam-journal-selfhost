@@ -1,0 +1,14 @@
+.account-page { overflow: auto; }
+.account-page .trip-lobby { min-height: 100vh; height: auto; }
+.account-page .lobby-panel { height: auto; }
+.account-page .lobby-body { text-align: left; }
+.account-page h1 { margin: 0 0 .65rem; }
+.account-page form { display: grid; gap: 1rem; margin: 1.25rem 0; }
+.account-page label { display: grid; gap: .4rem; font-weight: 600; }
+.account-page input { width: 100%; padding: .72rem .85rem; border: 1px solid #a5b4ac; background: white; border-radius: .6rem; font: inherit; font-size: 1rem; }
+.account-page .account-links { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.account-page .account-error { color: #982f36; }
+.account-page [hidden] { display: none !important; }
+.account-page .lobby-body p { overflow-wrap: anywhere; }
+@media(max-width: 600px) { .account-page .lobby-photo { min-height: 7rem; max-height: 13rem; } }
+.account-page #approval-sql { width: 100%; margin-block: .35rem; padding: .6rem; font-family: monospace; resize: vertical; }

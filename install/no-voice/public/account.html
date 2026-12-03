@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="referrer" content="no-referrer">
+  <title>本站帳號｜旅途手帳</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/journal.css">
+  <link rel="stylesheet" href="/account.css">
+  <script type="module" src="/account.js"></script>
+</head>
+<body class="account-page">
+  <main class="trip-lobby">
+    <div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div>
+    <section class="lobby-panel">
+      <div class="lobby-photo" aria-hidden="true"></div>
+      <div class="lobby-body">
+        <h1 id="title">本站帳號</h1>
+        <p id="hint" role="status">正在確認本站狀態…</p>
+        <div id="cloud-approval" hidden>
+          <label for="approval-sql">本站 D1 授權指令</label>
+          <textarea id="approval-sql" rows="3" readonly spellcheck="false"></textarea>
+          <button type="button" class="textbtn" id="copy-approval">複製授權指令</button>
+          <span role="status" id="copy-status"></span>
+        </div>
+        <form id="account-form" hidden>
+          <label id="user-field">帳號<input name="username" autocomplete="username" maxlength="40" required></label>
+          <label id="code-field" hidden>一次性設定碼<input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label>
+          <label id="password-field">密碼<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></label>
+          <button class="btn primary" id="submit" type="submit">登入</button>
+        </form>
+        <details id="upgrade-voice" hidden>
+          <summary>升級語音傳送</summary>
+          <p>本站目前提供文字留言與會合約定。可在同一個網址加入私人錄音空間。</p>
+          <p><a href="https://dash.cloudflare.com/?to=/:account/r2/overview" target="_blank" rel="noreferrer">開啟 Cloudflare R2</a>，建立本站專用的私有儲存桶。</p>
+          <form id="upgrade-repo">
+            <label>本站的 GitHub 儲存庫網址<input name="repo" type="url" placeholder="https://github.com/你的帳號/本站儲存庫" autocomplete="off" required></label>
+            <button class="btn" type="submit">開啟本站的升級流程</button>
+          </form>
+          <a href="https://github.com/PH0star/roam-journal-selfhost/blob/main/docs/upgrade-voice.md" target="_blank" rel="noreferrer">查看升級步驟</a>
+        </details>
+        <details id="device-settings" hidden>
+          <summary>共用裝置與隱私</summary>
+          <p>會先送出待同步的編輯，再登出並清除這個瀏覽器的本站旅程快照與匿名身分。匿名旅伴下次需要邀請連結才能重新加入。</p>
+          <button type="button" class="btn" id="clear-device">同步後清除此裝置資料</button>
+        </details>
+        <p id="error" class="account-error" role="alert"></p>
+        <div class="account-links">
+          <button type="button" class="textbtn" id="switch" hidden></button>
+          <button type="button" class="textbtn" id="recovery" hidden>站主重設密碼</button>
+          <a class="textbtn" href="/" id="return">返回旅途手帳</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</body></html>
