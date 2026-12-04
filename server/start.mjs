@@ -91,14 +91,14 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
-    if (!error.status) console.error("旅途手帳請求未完成", error.code || error.name);
+    if (!error.status) console.error("自遊行請求未完成", error.code || error.name);
     if (!res.headersSent) sendJson(res, error.status || 500, {error: error.status ? error.message : "服務暫時無法完成操作。"});
     else res.end();
   }
 });
 server.requestTimeout = 30000;
 server.headersTimeout = 15000;
-server.listen(port, process.env.BIND_ADDRESS || "127.0.0.1", () => console.log("旅途手帳已就緒 " + origin.origin));
+server.listen(port, process.env.BIND_ADDRESS || "127.0.0.1", () => console.log("自遊行已就緒 " + origin.origin));
 let closing = false;
 function stop() {
   if (closing) return;

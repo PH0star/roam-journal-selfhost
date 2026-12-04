@@ -1,9 +1,9 @@
 {
-  "name": "roam-journal-selfhost",
-  "version": "1.3.0",
+  "name": "freeway-selfhost",
+  "version": "1.3.1",
   "private": true,
   "type": "module",
-  "description": "旅途手帳自架版",
+  "description": "自遊行 FREEWAY 自架旅行手帳",
   "engines": {
     "node": ">=24.14.0"
   },

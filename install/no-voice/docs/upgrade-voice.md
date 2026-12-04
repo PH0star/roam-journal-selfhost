@@ -1,10 +1,10 @@
 # 升級語音傳送
 
-這個入口適用於**已安裝旅途手帳的 Cloudflare 站主**。只要把一個私有 R2 儲存桶綁到原 Worker，原網址、D1、旅程和邀請連結就能繼續使用。升級時無須搬移資料或重新設定站主。
+這個入口適用於**已安裝自遊行的 Cloudflare 站主**。只要把一個私有 R2 儲存桶綁到原 Worker，原網址、D1、旅程和邀請連結就能繼續使用。升級時無須搬移資料或重新設定站主。
 
 ## 從原網站開始
 
-1. 以站主帳號登入自己的旅途手帳，開啟 **帳號與登出 → 升級語音傳送**。也可以在原網址後加上 `/account#upgrade-voice`。
+1. 以站主帳號登入自己的自遊行網站，開啟 **帳號與登出 → 升級語音傳送**。也可以在原網址後加上 `/account#upgrade-voice`。
 2. 按 **開啟 Cloudflare R2**，選擇與本站 Worker 相同的帳號。依畫面確認訂閱與計費條款後，選 **Create bucket** 建立本站專用的儲存桶，保留預設的私有存取。記下儲存桶名稱。如果只是把曾經使用的錄音空間接回網站，請選當時的原儲存桶。[開啟 R2 控制台](https://dash.cloudflare.com/?to=/:account/r2/overview) · [費用與免費額度](https://developers.cloudflare.com/r2/pricing/)
 3. 回到原站，填入**當初部署時建立在自己名下的 GitHub 儲存庫網址**，按 **開啟本站的升級流程**。也可直接進入該儲存庫的 **Actions → 升級語音傳送 → Run workflow**。選擇連到原 Worker 的正式分支，輸入第 2 步的儲存桶名稱，按 **Run workflow**。需要該儲存庫的寫入權限。[GitHub 手動執行說明](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 4. 開啟該次執行結果，在 **Summary** 按 **檢查並合併升級設定**。選 **Create pull request**，確認原 Worker 名稱和 D1 ID 與現站一致，也確認新增的 `VOICE` 指向剛才的儲存桶，再按 **Merge pull request**。若已綁定同一個桶，摘要會直接提示。

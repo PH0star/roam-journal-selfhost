@@ -30,7 +30,7 @@ export function lockInstance(root) {
     lock.exec("PRAGMA busy_timeout=0; BEGIN EXCLUSIVE");
   } catch {
     lock.close();
-    throw Error("此資料區正在使用。備份或還原前請先停止旅途手帳服務。");
+    throw Error("此資料區正在使用。備份或還原前請先停止自遊行服務。");
   }
   return lock;
 }

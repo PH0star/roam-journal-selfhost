@@ -39,7 +39,7 @@ function inviteEntry(){
    const raw=val(f,"inviteLink");let token=raw;
    if(!/^[a-f0-9]{64}$/.test(raw)){
      let url;try{url=new URL(raw);}catch{throw Error("請貼上完整的旅伴邀請連結");}
-     if(url.origin!==siteOrigin())throw Error("請使用這個旅途手帳網站的邀請連結");
+     if(url.origin!==siteOrigin())throw Error("請使用本站的旅程邀請連結");
      token=new URLSearchParams(url.hash.slice(1)).get("invite")||"";
    }
    if(!/^[a-f0-9]{64}$/.test(token))throw Error("這個連結缺少有效的旅伴邀請碼");
@@ -242,7 +242,7 @@ async function installJournal() {
  const {steps,ios}=installInstructions();
  const note=ios&&!S.session?.signedIn?paragraph("若已匿名加入旅程，從主畫面開啟後如看不到行程，可貼上對應自己旅伴身分的邀請連結。"):"";
  const list='<ol class="install-steps">'+steps.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol>';
- modal("安裝旅途手帳",list+note,{foot:op("知道了","close","","btn primary")});
+ modal("安裝自遊行",list+note,{foot:op("知道了","close","","btn primary")});
 }
 export function dialog(a,id,ctx){context=ctx;
  if(a==="install-app")return installJournal();

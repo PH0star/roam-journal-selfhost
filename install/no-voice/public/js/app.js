@@ -28,9 +28,9 @@ function nav(v){
  return '<button class="navitem '+(active?"active":"")+'" '+act(catalogTab?"fav-tab":"view",v)+(v==="explore"?' aria-label="開啟探索景點"':'')+(active?' aria-current="page"':'')+'>'+ico(icon,20)+'<span>'+title+'</span>'+(v==="saved"?'<small>'+S.doc.favorites.length+'</small>':'')+'</button>';
 }
 function installEntry(style) {
- return '<button type="button" class="'+style+' pwa-install" '+act("install-app")+(isInstalled()?' hidden':'')+'>'+ico("mobile",18)+'<span>安裝旅途手帳</span></button>';
+ return '<button type="button" class="'+style+' pwa-install" '+act("install-app")+(isInstalled()?' hidden':'')+'>'+ico("mobile",18)+'<span>安裝自遊行</span></button>';
 }
-function sidebar(){return '<aside class="side '+(U.menu?'show':'')+'"><div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div><div class="navgroup"><div class="navlabel">旅程工作區</div>'+["overview",...(edit()?["itinerary"]:[]),"map","budget","team",...(interact()?["chat"]:[])].map(nav).join("")+'</div><div class="navgroup secondary"><div class="navlabel">必推景點</div>'+nav("saved")+nav("explore")+'</div>'+installEntry("navitem")+'<button class="room-switch" '+act("rooms")+'><span class="roomicon">'+ico("bag",20)+'</span><span><small>目前旅程 · '+esc(S.session?.isAdmin?"系統管理員":roleNames[S.role])+'</small><b>'+esc(S.doc.name)+'</b></span>'+ico("chevs",15)+'</button></aside>'+(U.menu?'<button aria-label="關閉選單" class="shroud" '+act("menu")+'></button>':'');}
+function sidebar(){return '<aside class="side '+(U.menu?'show':'')+'"><div class="brand"><img src="/favicon.svg?v=freeway" alt=""><div><strong>自遊行</strong><span>FREEWAY</span></div></div><div class="navgroup"><div class="navlabel">旅程工作區</div>'+["overview",...(edit()?["itinerary"]:[]),"map","budget","team",...(interact()?["chat"]:[])].map(nav).join("")+'</div><div class="navgroup secondary"><div class="navlabel">必推景點</div>'+nav("saved")+nav("explore")+'</div>'+installEntry("navitem")+'<button class="room-switch" '+act("rooms")+'><span class="roomicon">'+ico("bag",20)+'</span><span><small>目前旅程 · '+esc(S.session?.isAdmin?"系統管理員":roleNames[S.role])+'</small><b>'+esc(S.doc.name)+'</b></span>'+ico("chevs",15)+'</button></aside>'+(U.menu?'<button aria-label="關閉選單" class="shroud" '+act("menu")+'></button>':'');}
 function historyButtons(){
  if(!edit()||U.view!=="itinerary")return "";
  const state=historyStatus();
@@ -129,15 +129,15 @@ function saved(){
 }
 function lobby(){
  if(!initializing && S.session?.needsSetup && S.sync!=="離線"){
-   return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body"><h1>建立本站站主</h1><p>依本站帳號頁面的指引完成站主授權，就能建立第一趟旅程。</p><div class="lobby-actions"><a class="btn primary" href="/account">設定本站</a></div></div></section></main>';
+   return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg?v=freeway" alt=""><div><strong>自遊行</strong><span>FREEWAY</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body"><h1>建立本站站主</h1><p>依本站帳號頁面的指引完成站主授權，就能建立第一趟旅程。</p><div class="lobby-actions"><a class="btn primary" href="/account">設定本站</a></div></div></section></main>';
  }
  const admin=S.session?.isAdmin,canCreate=S.session?.canCreate;
  const offline=S.sync==="離線";
- const title=initializing?"正在開啟旅途手帳…":offline?"目前離線":S.trips.length?"選擇旅程":admin?"目前沒有旅程":"尚未加入旅程";
+ const title=initializing?"正在開啟自遊行…":offline?"目前離線":S.trips.length?"選擇旅程":admin?"目前沒有旅程":"尚未加入旅程";
  const description=initializing?"":offline?"連上網路後，即可確認身分並讀取已加入的旅程。":S.trips.length?"開啟旅程清單，選擇要查看的行程。":canCreate?"建立一趟新旅程，開始安排景點與邀請旅伴。":"開啟旅伴提供的邀請連結，或貼上連結加入旅程。";
  const actions=initializing?"":((S.trips.length||pendingLocalTrips().length)?btn(admin?"旅程管理":"我的旅程","bag","rooms"):"")+
    (admin?btn("精選庫審核","task","curated-queue"):"")+(canCreate?btn("新增旅程","plus","new-trip","","btn primary"):"")+btn("加入旅程","link","join-link","","btn "+(canCreate?"":"primary"))+installEntry("btn");
- return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg" alt=""><div><strong>旅途手帳</strong><span>ROAM JOURNAL</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body">'+(admin?'<small class="admin-label">系統管理員</small>':'')+'<h1>'+esc(title)+'</h1>'+(description?'<p>'+esc(description)+'</p>':'')+'<div class="lobby-actions">'+actions+'</div>'+(!initializing?'<div class="lobby-signin">'+signInLink("/",S.session?.signedIn)+'</div>':'')+'</div></section></main>';
+ return '<main class="trip-lobby"><div class="brand"><img src="/favicon.svg?v=freeway" alt=""><div><strong>自遊行</strong><span>FREEWAY</span></div></div><section class="lobby-panel"><div class="lobby-photo"></div><div class="lobby-body">'+(admin?'<small class="admin-label">系統管理員</small>':'')+'<h1>'+esc(title)+'</h1>'+(description?'<p>'+esc(description)+'</p>':'')+'<div class="lobby-actions">'+actions+'</div>'+(!initializing?'<div class="lobby-signin">'+signInLink("/",S.session?.signedIn)+'</div>':'')+'</div></section></main>';
 }
 function render(){
  if(!app)return;const d=S.doc;

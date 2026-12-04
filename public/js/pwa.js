@@ -51,24 +51,24 @@ export function installInstructions() {
   const {userAgent, platform, maxTouchPoints} = navigator;
   if (/iPad|iPhone|iPod/i.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1)) {
     return {ios: true, steps: [
-      "在 Safari 開啟旅途手帳，點選「分享」。",
+      "在 Safari 開啟自遊行，點選「分享」。",
       "選擇「加入主畫面」。若看到「打開為網頁 App」，請開啟它，再點「加入」。"
     ]};
   }
   if (/Android/i.test(userAgent)) {
     return {steps: [
-      "在 Chrome 開啟旅途手帳，點選右上角的「更多」選單。",
+      "在 Chrome 開啟自遊行，點選右上角的「更多」選單。",
       "選擇「安裝應用程式」或「加入主畫面」，再點「安裝」。"
     ]};
   }
   if (/Mac/i.test(platform) && /Version\/.*Safari\//.test(userAgent)) {
     return {steps: [
       "在 Safari 的「檔案」選單選擇「加入 Dock」。",
-      "按「加入」，之後就能從 Dock 開啟旅途手帳。"
+      "按「加入」，之後就能從 Dock 開啟自遊行。"
     ]};
   }
   return {steps: [
-    "在電腦的 Chrome 或 Edge 開啟旅途手帳。",
+    "在電腦的 Chrome 或 Edge 開啟自遊行。",
     "點選網址列的安裝圖示，或在瀏覽器選單選擇安裝這個網站。"
   ]};
 }

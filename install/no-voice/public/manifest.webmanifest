@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "旅途手帳｜旅行規劃工具",
-  "short_name": "旅途手帳",
+  "name": "自遊行 FREEWAY",
+  "short_name": "自遊行",
   "description": "隨身查看每日行程，和旅伴分享景點、約定會合與記錄旅費。",
   "lang": "zh-Hant-TW",
   "start_url": "/",
@@ -10,8 +10,8 @@
   "theme_color": "#f7f8f5",
   "background_color": "#f7f8f5",
   "icons": [
-    {"src": "/assets/roam-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/assets/roam-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/assets/roam-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "/assets/roam-192.png?v=freeway", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/roam-512.png?v=freeway", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/roam-mask.png?v=freeway", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

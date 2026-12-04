@@ -16,7 +16,7 @@ try {
     await importBackup(root, process.stdin, { allowLegacy: !process.argv.includes("--encrypted") });
     console.error("已還原旅程與語音，站主可使用原帳號登入。");
   } else if (["setup-code", "reset-code"].includes(action)) {
-    if (!existsSync(join(root, "journal", "roam.sqlite"))) throw Error("請先啟動旅途手帳，讓本站建立資料庫。");
+    if (!existsSync(join(root, "journal", "roam.sqlite"))) throw Error("請先啟動自遊行，讓本站建立資料庫。");
     const sql = openDatabase(root);
     try {
       console.log(issueOwnerCode(sql, action === "reset-code"));

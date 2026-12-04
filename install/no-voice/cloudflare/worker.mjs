@@ -122,7 +122,7 @@ export default {
         actor?.actor || null
       );
     } catch (error) {
-      if (!error.status) console.error("旅途手帳請求未完成", error.name);
+      if (!error.status) console.error("自遊行請求未完成", error.name);
       return json({ error: error.status ? error.message : "服務暫時無法完成操作。" }, error.status || 500);
     }
   }

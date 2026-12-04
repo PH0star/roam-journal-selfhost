@@ -8,7 +8,7 @@ const invite = /^[a-f0-9]{64}$/.test(token || "") ? token : "";
 const home = invite ? "/#invite=" + invite : "/";
 byId("return").href = home;
 const copy = {
-  login: ["登入本站", "輸入在這個旅途手帳建立的帳號。", "登入"],
+  login: ["登入本站", "輸入你在本站建立的帳號。", "登入"],
   register: ["建立旅伴帳號", "取一個本站帳號並設定至少 12 個字元的密碼。登入後可在另一台裝置接續旅程。", "建立帳號"],
   setup: ["建立本站站主", "在伺服器執行 setup-code 取得一次性設定碼，再設定站主帳號與至少 12 個字元的密碼。", "完成設定"],
   recover: ["重設站主密碼", "在伺服器執行 reset-code 取得一次性設定碼，設定新密碼後可重新管理本站。", "更新密碼"],

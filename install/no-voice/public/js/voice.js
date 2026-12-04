@@ -46,7 +46,7 @@ export function microphone() {
   }
   async function start() {
     const Audio=window.AudioContext||window.webkitAudioContext;
-    if(!Audio||!navigator.mediaDevices?.getUserMedia) throw Error("請使用支援麥克風的瀏覽器，以 HTTPS 開啟旅途手帳");
+    if(!Audio||!navigator.mediaDevices?.getUserMedia) throw Error("請使用支援麥克風的瀏覽器，以 HTTPS 開啟自遊行");
     context=new Audio();
     try {
       const resumed=context.resume(); resumed.catch(()=>{});

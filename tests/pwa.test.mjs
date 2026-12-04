@@ -120,6 +120,10 @@ test("the offline shell opens at the app root and keeps invitations, account API
   };
   assert.match(await (await request("/", "navigate")).text(), /src="\/js\/app\.js"/);
   assert.ok((await request("/js/pwa.js", "cors")).ok);
+  for (const icon of manifest.icons) {
+    const response = await request(icon.src, "cors");
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), asset(icon.src));
+  }
   for (const path of ["/api/get", "/api/voice", "/account", "/callback", "https://tiles.example/js/app.js"]) {
     assert.equal(request(path, "navigate"), undefined);
   }
